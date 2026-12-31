@@ -8,10 +8,14 @@ from typing import Any
 
 import httpx
 
+from dotenv import load_dotenv
+
 from contracts.domain import ModelResponse, UsageRecord
 from contracts.errors import ProviderError
 from llm.config import ProviderConfig
 from llm.cost import estimate_cost_usd
+
+load_dotenv()
 
 
 class ProviderAdapter:
