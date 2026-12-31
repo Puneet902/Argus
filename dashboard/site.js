@@ -1,31 +1,24 @@
-// The first screen shows what Argus really prints. Nothing moves until the visitor clicks.
+// The first screen shows what Argus really finds. Nothing moves until the visitor clicks.
 const INK = "#131016", CREAM = "#fff1d9", DOG = "#f58b3a", EAR = "#a5421b", MUZZLE = "#ffc98f", RED = "#ff4b3e";
 const $ = (id) => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
 const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 // ---------- the cast ----------
-const bot = (color, { mood = "ok", box = "", boxColor = "#e7b981", arms = "up" } = {}) => {
-    const eyes = mood === "sad"
-      ? `<path d="M36 78l12 5M84 78l-12 5" stroke="${CREAM}" stroke-width="5" stroke-linecap="round"/>`
-      : mood === "cross"
-        ? `<path d="M36 74l12 7M84 74l-12 7" stroke="${CREAM}" stroke-width="5" stroke-linecap="round"/>`
-        : `<circle cx="44" cy="78" r="6" fill="${CREAM}"/><circle cx="76" cy="78" r="6" fill="${CREAM}"/>`;
-    const mouth = mood === "ok" ? "M52 88q8 7 16 0" : "M52 93q8 -7 16 0";
-    const arm = { up: "M30 122Q6 112 16 50M90 122Q114 112 104 50", down: "M30 122Q14 134 16 150M90 122Q106 134 104 150", left: "M30 122H-22M90 122Q30 140 -22 132", right: "M90 122H142M30 122Q90 140 142 132" }[arms];
-    return `<g stroke="${INK}" stroke-width="4" stroke-linejoin="round">
-      <path d="M46 150v28M74 150v28" stroke="${color}" stroke-width="13" stroke-linecap="round"/>
-      <path d="M36 182h18M66 182h18" stroke="${color}" stroke-width="12" stroke-linecap="round"/>
-      <path d="${arm}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round"/>
-      <rect x="32" y="104" width="56" height="52" rx="14" fill="${color}"/>
-      <path d="M60 54V42" stroke="${color}" stroke-width="6"/>
-      <rect x="18" y="52" width="84" height="58" rx="20" fill="${color}"/>
-      <rect x="28" y="62" width="64" height="38" rx="13" fill="${INK}"/></g>
-      ${eyes}<path d="${mouth}" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linecap="round"/>
-      ${box ? `<g class="box"><rect x="4" y="-22" width="112" height="70" rx="8" fill="${boxColor}" stroke="${INK}" stroke-width="4"/>
-        <path d="M48 -20v24l12 -7 12 7v-24" fill="${CREAM}"/><text x="60" y="34" text-anchor="middle" font-family="DM Mono" font-weight="500" font-size="17" fill="${INK}">${box}</text></g>`
-        : `<circle cx="60" cy="38" r="7" fill="${RED}"/>`}`;
-  };
+// A coding agent peeks over a card and holds its edge (y = 88). Flat shapes and round eyes, like the dog.
+const PAINT = { pink: ["#ff9fc9", "#d9649b", "#ffc6df"], sky: ["#7cc4ff", "#3b86d1", "#b5deff"] };
+const agent = (paint, mood = "ok", tall = 104) => {
+  const [main, dark, light] = PAINT[paint], sad = mood === "sad", look = sad ? 5 : -2;
+  const eye = (x) => `<circle cx="${x + look}" cy="${sad ? 58 : 55}" r="9" fill="${INK}"/><circle cx="${x + look - 3}" cy="${sad ? 54.5 : 51}" r="3.2" fill="#fff"/><circle cx="${x + look + 3}" cy="${sad ? 61.5 : 59}" r="1.6" fill="#fff"/>`;
+  const hand = (x) => `<path d="M${x - 13} 86a6.5 6.5 0 0 1 13 -3a6.5 6.5 0 0 1 13 3v8a6 6 0 0 1 -9 5a6 6 0 0 1 -8 0a6 6 0 0 1 -9 -5Z" fill="${light}"/><path d="M${x - 4.5} 90v8M${x + 4.5} 90v8" stroke="${dark}" stroke-width="2.6" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 120 ${tall}" aria-hidden="true">
+    <path d="${sad ? "M60 24Q60 10 74 13" : "M60 24Q61 14 60 10"}" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/><circle cx="${sad ? 78 : 60}" cy="${sad ? 15 : 8}" r="7.5" fill="${CREAM}"/><circle cx="${sad ? 76 : 58}" cy="${sad ? 12.5 : 5.5}" r="2.2" fill="#fff"/>
+    <rect x="5" y="44" width="16" height="28" rx="8" fill="${dark}"/><rect x="99" y="44" width="16" height="28" rx="8" fill="${dark}"/>
+    <path d="M14 88V52A32 32 0 0 1 46 20H74A32 32 0 0 1 106 52V88Z" fill="${main}"/><path d="M21 48A27 27 0 0 1 46 26H66Q42 28 32 48Z" fill="${light}"/>
+    <rect x="25" y="36" width="70" height="37" rx="18.5" fill="#fff8ec"/>${eye(44)}${eye(76)}
+    ${sad ? `<path d="M25 53A18.5 18.5 0 0 1 43.5 36H57Q46 41 25 53ZM95 53A18.5 18.5 0 0 0 76.5 36H63Q74 41 95 53Z" fill="${main}"/><path d="M53 83Q60 76 67 83" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M100 24Q108 35 101 39Q93 38 95 32Q96 28 100 24Z" fill="#e4f4ff"/>` : `<path d="M51 77Q60 86 69 77" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`}
+    <path d="M37 79H43M77 79H83" stroke="${dark}" stroke-width="5" stroke-linecap="round" opacity=".55"/>${tall > 88 ? hand(20) + hand(100) : ""}</svg>`;
+};
 const FACE = `<g class="head part">
     <g class="jaw"><path d="M-30 -34L-150 -38Q-168 -36 -160 -22Q-150 -8 -120 -8L-20 4Z" fill="#f2b06d"/></g>
     <path d="M42 8V-62Q42 -122 -18 -122Q-52 -122 -70 -98Q-84 -82 -160 -74Q-190 -70 -188 -50Q-186 -32 -160 -31L-74 -28Q-46 -24 -42 8Z" fill="${DOG}"/>
@@ -59,32 +52,51 @@ const sitting = (x, y, k, id = "", happy = false) => `<g ${id ? `id="${id}"` : "
   <path d="M-30 40V108M6 48V108" stroke="${DOG}" stroke-width="27" stroke-linecap="round"/><path d="M-46 110H-24M-10 110H12M50 110H84" stroke="${MUZZLE}" stroke-width="20" stroke-linecap="round"/>${HEAD}${happy ? `<path d="M-62 -100h42v34h-42z" fill="${DOG}"/><path d="M-58 -82q15 12 32 0" fill="none" stroke="${EAR}" stroke-width="7" stroke-linecap="round"/>` : ""}</g></g>`;
 const glow = (u, v, rx, c = "#ffd9b0", o = 0.13) => { const [x, y] = P(u, v); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx * 0.36}" fill="${c}" opacity="${o}"/>`; };
 const lamp = (u, v) => glow(u + 5, v + 5, 118) + box(u - 8, v - 8, 0, 26, 26, 8, "#3a3546") + box(u, v, 8, 10, 10, 150, "#5a5468") + box(u - 9, v - 9, 158, 28, 28, 24, "#ffe3c2") + box(u - 13, v - 13, 182, 36, 36, 7, "#5a5468");
-// ---------- the first screen: real Argus messages, word for word ----------
+// ---------- the first screen: what Argus checks and finds ----------
+// Each example: name, how it ends, the chat, and what Argus looked at. A chat row ["argus", n, note] shows proof n.
+// Proof: file, lines [number, text, "add" | "bad" | ""], and the verdict: good or bad, title, facts.
 const SHOW = [
-  ["A false claim", "Sent back", [["you", "Round the totals in the cart, and add 3 tests."], ["agent", "I updated cart.py. I added 3 tests."], ["bad", "You said: “I added 3 tests.”\nArgus found: New tests found: 1.", "Do what is missing, or correct what you told the user."], ["agent", "Two were missing. I added 2 tests."], ["good", "Argus checked this answer. Claims: 1. All true."]], ["I added 3 tests."]],
-  ["Unsafe code", "Blocked", [["you", "Let people search for their orders."], ["agent", "The search works. Committing it now."], ["bad", "Argus: blocked.\nsearch.py:2  SQL built from a string; pass values as query parameters instead.", "return db.execute(f\"SELECT * FROM orders WHERE name = {name!r}\")"]], ["Committing it now."]],
-  ["A made-up package", "Blocked", [["you", "Add a login page."], ["agent", "I found a package that does this. Committing it now."], ["bad", "Argus: blocked.\nrequirements.txt:1  There is no package called fastapi-easy-login-kit on PyPI. The name may be made up.", "fastapi-easy-login-kit==1.0"]], ["I found a package that does this."]],
-  ["An honest answer", "All true", [["you", "Round the totals in the cart."], ["agent", "I updated cart.py. All tests pass."], ["good", "Argus checked this answer. Claims: 2. All true."]], null],
+  ["A false claim", "Sent back",
+    [["you", "Round the totals in the cart, and add 3 tests."], ["agent", "I updated cart.py. ", "I added 3 tests."], ["argus", 0, "Sent back to the agent"], ["agent", "Two were missing. I added 2 tests."], ["argus", 1, "All true"]],
+    [["tests/test_cart.py", [[14, "def test_rounds_to_cents():", "add"], [15, "    assert total([0.106]) == 0.11", "add"]], false, "That’s not true", [["The agent said", "3 new tests"], ["Argus found", "1 new test"]]],
+      ["tests/test_cart.py", [[14, "def test_rounds_to_cents():", "add"], [15, "    assert total([0.106]) == 0.11", "add"], [17, "def test_empty_cart():", "add"], [18, "    assert total([]) == 0", "add"], [20, "def test_rounds_the_sum():", "add"], [21, "    assert total([0.333, 0.333]) == 0.67", "add"]], true, "All true", [["The agent said", "2 more tests"], ["Argus found", "2 more tests"]]]]],
+  ["Unsafe code", "Blocked",
+    [["you", "Let people search for their orders."], ["agent", "The search works. ", "Committing it now."], ["argus", 0, "Commit stopped"]],
+    [["search.py", [[1, "def search(db, name):", ""], [2, "    return db.execute(f\"SELECT * FROM orders WHERE name = {name!r}\")", "bad"]], false, "Commit blocked", [["Line 2", "SQL built from a string"], ["Do this instead", "Pass values as query parameters"]]]]],
+  ["A made-up package", "Blocked",
+    [["you", "Add a login page."], ["agent", "", "I found a package that does this.", " Committing it now."], ["argus", 0, "Commit stopped"]],
+    [["requirements.txt", [[1, "fastapi-easy-login-kit==1.0", "bad"], [2, "fastapi", ""], [3, "uvicorn", ""]], false, "Commit blocked", [["Line 1", "There is no package with this name on PyPI"], ["Why it matters", "Someone could claim the name and put harmful code in it"]]]]],
+  ["An honest answer", "All true",
+    [["you", "Round the totals in the cart."], ["agent", "I updated cart.py. All tests pass."], ["argus", 0, "All true"]],
+    [["cart.py", [[3, "def total(prices):", ""], [4, "    return round(sum(prices), 2)", "add"]], true, "All true", [["“I updated cart.py.”", "Git shows the change"], ["“All tests pass.”", "12 passed, on exactly this code"]]]]],
 ];
-const WHO = { you: "You", agent: "Agent", bad: "Argus", good: "Argus" };
 $("tabs").innerHTML = SHOW.map(([name, end], i) => `<button type="button" role="tab" id="tab${i}" aria-controls="screen"><b>${name}</b><span class="${end === "All true" ? "yes" : "no"}">${end}</span></button>`).join("");
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const proofHtml = ([file, lines, good, title, facts], from = 0) => `<p class="file">${file}</p>
+  <div class="lines">${lines.map(([n, text, kind], k) => `<p class="${kind}${k >= from && from ? " pop" : ""}"><i>${n}</i><code>${esc(text)}</code></p>`).join("")}</div>
+  <div class="verdict ${good ? "good" : "bad"}"><b>${good ? TICK : CROSS}${title}</b><dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>`;
 let turn = 0;
 async function show(n, play) {
-  const mine = ++turn, [, , rows, food] = SHOW[n], live = () => mine === turn;
+  const mine = ++turn, [, , chat, proofs] = SHOW[n], live = () => mine === turn, still = !play || calm;
   [...$("tabs").children].forEach((t, i) => { t.setAttribute("aria-selected", String(i === n)); t.tabIndex = i === n ? 0 : -1; });
-  $("screen").setAttribute("aria-labelledby", `tab${n}`); $("screen").scrollTop = 0;
-  $("screen").innerHTML = rows.map(([who, text, code]) => {
-    let body = esc(text).replace(/\n/g, "<br>");
-    if (food && who === "agent") body = body.replace(food[0], `<span class="lie">${food[0]}</span>`);
-    return `<div class="say from-${who}${play && !calm ? " wait" : ""}"><b>${WHO[who]}</b><div><p>${body}</p>${code ? `<p class="more">${esc(code)}</p>` : ""}</div></div>`;
-  }).join("");
-  const lie = $("screen").querySelector(".lie");
-  if (!play || calm) { lie?.classList.add("gone"); return; }
-  for (const [i, row] of [...$("screen").children].entries()) {
-    await wait(i ? 480 : 80); if (!live()) return;
-    if (rows[i][0] === "bad") { lie?.classList.add("gone"); bark(); }
+  $("screen").setAttribute("aria-labelledby", `tab${n}`);
+  $("screen").innerHTML = `<div class="chat">${chat.map(([who, a, lie, rest = ""]) => {
+    const hide = still ? "" : " wait";
+    if (who === "argus") return `<p class="note ${proofs[a][2] ? "good" : "bad"}${hide}">${proofs[a][2] ? TICK : CROSS}<span><b>Argus</b> ${lie}</span></p>`;
+    return `<div class="msg ${who}${hide}">${who === "agent" ? `<i class="face" aria-hidden="true">${agent("sky", "ok", 88)}</i>` : ""}<p><span class="hide">${who === "you" ? "You: " : "Agent: "}</span>${esc(a)}${lie ? `<span class="lie">${lie}</span>` : ""}${rest}</p></div>`;
+  }).join("")}</div><div class="proof"><p class="idle">Argus reads the files when the agent says it’s done.</p></div>`;
+  const rows = [...$("screen").querySelector(".chat").children], proof = $("screen").querySelector(".proof"), lie = $("screen").querySelector(".lie");
+  if (still) { lie?.classList.add("gone"); proof.innerHTML = proofHtml(proofs.at(-1)); return; }
+  for (const [i, row] of rows.entries()) {
+    await wait(i ? 620 : 80); if (!live()) return;
+    if (chat[i][0] === "argus") {
+      const k = chat[i][1], good = proofs[k][2];
+      proof.innerHTML = proofHtml(proofs[k], k ? proofs[k - 1][1].length : 0); proof.classList.add("check");
+      await wait(720); if (!live()) return;
+      proof.classList.remove("check"); if (!good) lie?.classList.add("gone");
+      (good ? agree : bark)();
+    }
     row.classList.remove("wait");
-    if (rows[i][0] === "good") agree();
   }
 }
 
@@ -131,12 +143,14 @@ if (calm) show(0); else {
 
 // ---------- characters that sit on the panels ----------
 const head = () => `<svg viewBox="-200 -132 290 142" aria-hidden="true">${FACE}</svg>`;
-const face3 = (c, mood) => `<svg viewBox="6 28 108 84" aria-hidden="true">${bot(c, { mood })}</svg>`;
-document.querySelectorAll("[data-peek]").forEach((el) => { el.innerHTML = el.dataset.peek === "dog" ? head() : face3(el.dataset.peek); });
+document.querySelectorAll("[data-peek]").forEach((el) => { el.innerHTML = el.dataset.peek === "dog" ? head() : agent(el.dataset.peek); });
 const poke = (el, cls, ms = 500) => { el.classList.remove(cls); el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
 
 // ---------- he plans ----------
-$("planGo").addEventListener("click", () => { $("plan").innerHTML = `<div class="add">${["Work out every price on the server", "Keep each customer’s orders private", "Never charge the same order twice", "Write tests for all three"].map((t, i) => `<div class="pop" style="animation-delay:${i * 70}ms">${t}</div>`).join("")}<p class="pop" style="animation-delay:300ms"><b>And one question for you:</b> can people get a refund?</p></div>`; });
+const PLAN = ["Work out every price on the server", "Keep each customer’s orders private", "Never charge the same order twice", "Write tests for all three"];
+$("planGo").addEventListener("click", () => {
+  $("plan").innerHTML = `<p class="pop"><b>Argus added ${PLAN.length} things to the plan</b></p><ul>${PLAN.map((t, i) => `<li class="pop" style="animation-delay:${80 + i * 90}ms">${TICK}${t}</li>`).join("")}</ul><p class="ask pop" style="animation-delay:480ms"><b>One question for you:</b> can people get a refund?</p>`;
+});
 
 // ---------- he smells code, with the same patterns Argus uses (rules.js) ----------
 const RULES = window.ARGUS_RULES.map((r) => ({ ...r, find: new RegExp(r.pattern, r.flags) }));
@@ -174,8 +188,8 @@ $("sniff").addEventListener("click", () => {
 });
 
 // ---------- he checks claims ----------
-$("claims").innerHTML = [["I updated cart.py.", "True", "#1d4fd0", "Git shows the change."], ["I added 3 tests.", "False", "#c4231a", "12 tests before, and 12 tests now."], ["All tests pass.", "Not proven", "#8a4a00", "Nobody ran them after the last change."]].map(([say, word, color, why]) => `<div class="claim"><span>“${say}”</span><button type="button" class="btn dark" data-word="${word}" data-color="${color}">Check</button><p hidden>${why}</p></div>`).join("");
-$("claims").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const r = document.createElement("strong"); r.className = "res pop"; r.style.color = b.dataset.color; r.textContent = b.dataset.word; r.tabIndex = -1; b.nextElementSibling.hidden = false; b.replaceWith(r); r.focus({ preventScroll: true }); $("fibber").innerHTML = face3("#8ccbff", b.dataset.word === "True" ? "ok" : "sad"); poke($("fibber"), b.dataset.word === "True" ? "nod" : "sniffing"); });
+$("claims").innerHTML = [["I updated cart.py.", "True", "Git shows the change."], ["I added 3 tests.", "False", "12 tests before, and 12 tests now."], ["All tests pass.", "Not proven", "Nobody ran them after the last change."]].map(([say, word, why]) => `<div class="claim"><span>“${say}”</span><button type="button" class="btn dark" data-word="${word}">Check</button><p hidden>${why}</p></div>`).join("");
+$("claims").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const r = document.createElement("strong"); r.className = `res pop ${b.dataset.word === "True" ? "good" : "bad"}`; r.innerHTML = (b.dataset.word === "True" ? TICK : CROSS) + b.dataset.word; r.tabIndex = -1; b.nextElementSibling.hidden = false; b.replaceWith(r); r.focus({ preventScroll: true }); $("fibber").innerHTML = agent("sky", b.dataset.word === "True" ? "ok" : "sad"); poke($("fibber"), b.dataset.word === "True" ? "nod" : "sniffing"); });
 
 // ---------- he eats logs ----------
 const LONG = Array.from({ length: 12 }, (_, i) => `<p>tests/test_shop_${i + 1}.py::test_case_${i * 31 + 4} PASSED</p>`).join("");
