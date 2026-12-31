@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Argus — Security Trust Layer for AI Coding Agents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </span>
+        <span class="brand-name">Argus</span>
+        <span class="badge">MCP Trust Layer</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Capabilities</a>
+        <a href="#connect">Connect IDE</a>
+        <a href="#tools">7 MCP Tools</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#isolation">Multi-Tenant</a>
+        <a href="https://github.com/Puneet902/Argus" target="_blank" rel="noreferrer" class="btn btn-sm btn-ghost">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="pill">
+        <span class="dot"></span>
+        Release 1 Live · Milestones 0–10 · 120 Curated Security Rules
+      </div>
+      <h1>The trust layer that watches<br /><span class="gradient-text">every AI coding agent</span>.</h1>
+      <p class="hero-sub">
+        One MCP server that gives Cursor, Claude Code, and Antigravity shared security rules,
+        post-change verification, conflict detection, lessons memory, and a tamper-evident audit trail —
+        powered by Kafka, LangGraph, and Agentic RAG.
+      </p>
+      <div class="hero-actions">
+        <a href="#connect" class="btn btn-primary">Connect your IDE in 30s</a>
+        <a href="#architecture" class="btn btn-secondary">Explore architecture</a>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <strong>120+</strong>
+          <span>OWASP / CWE rules</span>
+        </div>
+        <div class="metric">
+          <strong>7</strong>
+          <span>Standard MCP tools</span>
+        </div>
+        <div class="metric">
+          <strong>86%</strong>
+          <span>Test coverage</span>
+        </div>
+        <div class="metric">
+          <strong>52</strong>
+          <span>Injection defense tests</span>
+        </div>
+        <div class="metric">
+          <strong>100%</strong>
+          <span>Tamper detection</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- One-Click Connect -->
+    <section id="connect" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Quick Connect</span>
+        <h2>Copy &amp; paste into your code editor</h2>
+        <p>Works with every MCP-capable coding agent. Pick your editor, optionally paste your token, and click Copy.</p>
+      </div>
+
+      <div class="connect-card">
+        <div class="connect-toolbar">
+          <div class="tabs" role="tablist" aria-label="Editor selection">
+            <button class="tab active" data-editor="cursor" role="tab">Cursor</button>
+            <button class="tab" data-editor="claude" role="tab">Claude Code</button>
+            <button class="tab" data-editor="antigravity" role="tab">Antigravity</button>
+            <button class="tab" data-editor="windsurf" role="tab">Windsurf</button>
+            <button class="tab" data-editor="vscode" role="tab">VS Code</button>
+          </div>
+          <div class="token-input-wrap">
+            <label for="tokenInput">Bearer token</label>
+            <input id="tokenInput" type="text" value="argus_YOUR_AGENT_TOKEN" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="connect-meta">
+          <span id="configPath" class="path-chip">.cursor/mcp.json</span>
+          <button id="copyConfigBtn" class="btn btn-copy" type="button">
+            <span class="copy-icon">⧉</span>
+            <span id="copyConfigLabel">Copy config</span>
+          </button>
+        </div>
+
+        <pre class="code-block"><code id="configCode"></code></pre>
+
+        <div class="cli-row">
+          <div class="cli-info">
+            <span class="cli-label">Start local Kafka (Redpanda) + Postgres pgvector</span>
+            <code id="dockerCmd">docker compose -f ops/docker-compose.yml up -d</code>
+          </div>
+          <button class="btn btn-sm btn-secondary copy-inline" data-copy-target="dockerCmd" type="button">Copy</button>
+        </div>
+        <div class="cli-row">
+          <div class="cli-info">
+            <span class="cli-label">Run Argus test suite &amp; security checks</span>
+            <code id="testCmd">.venv/Scripts/python.exe -m pytest --cov=contracts --cov=gateway --cov=graphs --cov=audit</code>
+          </div>
+          <button class="btn btn-sm btn-secondary copy-inline" data-copy-target="testCmd" type="button">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Core Capabilities -->
+    <section id="features" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Capabilities</span>
+        <h2>Five defenses behind one MCP server</h2>
+        <p>Stop insecure outputs, blind collisions, repeated mistakes, and unverified changes across your engineering org.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-icon cyan">🛡</div>
+          <h3>Security Brain (Agentic RAG)</h3>
+          <p>Before writing code, agents query a LangGraph workflow that classifies risk areas, rewrites queries, grades retrieved OWASP/CWE rules, and retries up to 2 times when evidence is thin.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon emerald">✓</div>
+          <h3>Post-Change Verifier</h3>
+          <p>Scans every unified diff with Semgrep, Gitleaks, and built-in static analyzers plus a quoting LLM judge that automatically discards hallucinated lines not verbatim in the diff.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon amber">⚡</div>
+          <h3>Multi-Agent Coordination</h3>
+          <p>Agents claim files and directories with TTL expiry on Kafka before editing. Path normalization blocks traversal tricks while warning parallel agents before collisions happen.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon purple">🧠</div>
+          <h3>Shared Lessons Memory</h3>
+          <p>Reverts, test failures, and security findings become confidence-scored lessons. Built-in poisoning defense quarantines malicious attempts to weaken curated security rules.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon blue">⛓</div>
+          <h3>Tamper-Evident Audit Trail</h3>
+          <p>Every tool call is SHA-256 hash-chained into append-only storage. Any edit, deletion, insertion, or reorder is detected at the exact broken index with full per-change replay.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon rose">⇄</div>
+          <h3>Swappable LLM Layer</h3>
+          <p>Provider-agnostic router defaulting to Groq with OpenAI, Anthropic, Google, and Ollama adapters. Includes retries, JSON schema repair, fallback routing, and a hard monthly budget guard.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 7 MCP Tools -->
+    <section id="tools" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Tool Surface</span>
+        <h2>Seven frozen MCP tools</h2>
+        <p>Every input and output is strictly validated by Pydantic v2 schemas (<code>extra="forbid"</code>) and emits one immutable event.</p>
+      </div>
+      <div class="tools-table-wrap">
+        <table class="tools-table">
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>When called</th>
+              <th>Purpose</th>
+              <th>Safety invariant</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>get_security_guidance</code></td>
+              <td><span class="tag">Before coding</span></td>
+              <td>Returns cited OWASP/CWE rules via agentic RAG</td>
+              <td>Retry loop capped at 2; always cites rule version</td>
+            </tr>
+            <tr>
+              <td><code>check_conflicts</code></td>
+              <td><span class="tag">Before editing</span></td>
+              <td>Reports active file &amp; directory claims</td>
+              <td>Rejects <code>..</code> traversal, null bytes &amp; abs paths</td>
+            </tr>
+            <tr>
+              <td><code>claim_work</code></td>
+              <td><span class="tag">Task start</span></td>
+              <td>Registers intent on paths with TTL expiry</td>
+              <td>Published to Kafka; deterministic replay builder</td>
+            </tr>
+            <tr>
+              <td><code>search_lessons</code></td>
+              <td><span class="tag">Before coding</span></td>
+              <td>Finds relevant past reverts &amp; findings</td>
+              <td>Quarantines poisoned or unverified lessons</td>
+            </tr>
+            <tr>
+              <td><code>verify_change</code></td>
+              <td><span class="tag">After coding</span></td>
+              <td>Runs static scanners + quoting LLM judge</td>
+              <td>Drops findings without verbatim quoted diff line</td>
+            </tr>
+            <tr>
+              <td><code>report_outcome</code></td>
+              <td><span class="tag">After merge/revert</span></td>
+              <td>Records outcome and extracts reusable lesson</td>
+              <td>Deduplicates outcomes; flags high-impact review</td>
+            </tr>
+            <tr>
+              <td><code>get_audit_trail</code></td>
+              <td><span class="tag">Anytime</span></td>
+              <td>Returns ordered, hash-verified event history</td>
+              <td>Verifies full SHA-256 chain before returning</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Architecture</span>
+        <h2>Six decoupled layers connected by Kafka</h2>
+        <p>Click any layer to inspect what it owns and its contract boundary.</p>
+      </div>
+      <div class="arch-layout">
+        <div class="arch-stack" id="archStack">
+          <button class="arch-layer active" data-layer="gateway">
+            <span class="layer-num">01</span>
+            <span><strong>MCP Gateway</strong> · FastMCP, SHA-256 auth, rate limits, secret redaction</span>
+          </button>
+          <button class="arch-layer" data-layer="bus">
+            <span class="layer-num">02</span>
+            <span><strong>Kafka Event Backbone</strong> · 6 ordered topics, retries, DLT, replay</span>
+          </button>
+          <button class="arch-layer" data-layer="llm">
+            <span class="layer-num">03</span>
+            <span><strong>Model Layer</strong> · Groq default, fallback routing, budget guard</span>
+          </button>
+          <button class="arch-layer" data-layer="knowledge">
+            <span class="layer-num">04</span>
+            <span><strong>Knowledge &amp; Scanners</strong> · 120 rules, hybrid BM25 + vector, Semgrep/Gitleaks</span>
+          </button>
+          <button class="arch-layer" data-layer="graphs">
+            <span class="layer-num">05</span>
+            <span><strong>LangGraph Workers</strong> · Guidance, Verifier, Conflict &amp; Lessons graphs</span>
+          </button>
+          <button class="arch-layer" data-layer="audit">
+            <span class="layer-num">06</span>
+            <span><strong>Audit Service</strong> · Append-only SHA-256 hash chain &amp; replay API</span>
+          </button>
+        </div>
+        <div class="arch-detail card" id="archDetail">
+          <h3 id="archTitle">01 · MCP Gateway</h3>
+          <p id="archDesc">Stateless FastMCP server validating every request against frozen Pydantic schemas, checking hashed bearer tokens, applying sliding-window rate limits, redacting secrets, and emitting exactly one event to Kafka before returning.</p>
+          <div class="arch-meta">
+            <div><span class="meta-label">Module</span><code id="archModule">gateway/</code></div>
+            <div><span class="meta-label">Key File</span><code id="archFile">gateway/server.py</code></div>
+            <div><span class="meta-label">Contract</span><code id="archContract">contracts/tools.py</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Audit Tamper Simulator -->
+    <section class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Interactive Proof</span>
+        <h2>See SHA-256 hash-chain tamper detection live</h2>
+        <p>Click <strong>Tamper Record #2</strong> to watch how modifying a single field breaks the chain at the exact index.</p>
+      </div>
+      <div class="audit-demo card">
+        <div class="audit-controls">
+          <span id="chainStatus" class="status-pill valid">● CHAIN VALID · 3/3 records verified</span>
+          <div class="audit-btns">
+            <button id="tamperBtn" class="btn btn-sm btn-danger" type="button">Tamper Record #2</button>
+            <button id="resetChainBtn" class="btn btn-sm btn-secondary" type="button">Reset Chain</button>
+          </div>
+        </div>
+        <div id="chainList" class="chain-list"></div>
+      </div>
+    </section>
+
+    <!-- Multi-Tenant Isolation -->
+    <section id="isolation" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Enterprise Isolation</span>
+        <h2>How teams stay separated inside one org</h2>
+        <p>Designed so one team's Claude Code agents and another team's Cursor or ChatGPT agents never leak context or collide silently.</p>
+      </div>
+      <div class="feature-grid three">
+        <article class="card">
+          <h3>Hashed Bearer Tokens</h3>
+          <p><code>TokenStore</code> stores only SHA-256 hashes with constant-time verification (<code>hmac.compare_digest</code>), expiry, immediate revocation, and one-step rotation.</p>
+        </article>
+        <article class="card">
+          <h3>Repo &amp; Path Scoping</h3>
+          <p>Claims, lessons, and audit replays are keyed by <code>repo</code> plus normalized relative path — rejecting <code>..</code> traversal, null bytes, and absolute paths.</p>
+        </article>
+        <article class="card">
+          <h3>Tenant-Scoped Roadmap</h3>
+          <p>Current Release 1 isolates by <code>agent_id</code> + <code>repo</code>. Adding explicit <code>tenant_id</code> claims onto tokens and Kafka partition keys enforces hard org-level multi-tenancy.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <div class="footer-inner">
+      <span><strong>Argus</strong> · Apache-style open trust layer for AI coding agents</span>
+      <span>Built with Python 3.12 · FastMCP · Kafka · LangGraph · Agentic RAG</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
