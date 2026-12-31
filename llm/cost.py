@@ -8,6 +8,9 @@ from contracts.errors import BudgetExceededError
 
 # Approximate USD per 1M tokens (input, output)
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
+    "openai/gpt-oss-20b": (0.10, 0.30),
+    "openai/gpt-oss-120b": (0.15, 0.75),
+    "qwen/qwen3.8-27b": (0.20, 0.60),
     "llama-3.1-8b-instant": (0.05, 0.08),
     "llama-3.3-70b-versatile": (0.59, 0.79),
     "gpt-4o-mini": (0.15, 0.60),

@@ -7,7 +7,6 @@ import time
 from typing import Any
 
 import httpx
-
 from dotenv import load_dotenv
 
 from contracts.domain import ModelResponse, UsageRecord
