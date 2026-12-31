@@ -1,302 +1,52 @@
 const SETUP_PROMPT = `Set up https://github.com/Puneet902/Argus for me.
-Read AGENTS.md and CLAUDE.md, install dependencies with uv, copy .env.example to .env,
-ask me for my own GROQ_API_KEY (never commit .env), run pytest to verify everything,
-and connect the Argus MCP server (python -m gateway).
+Read AGENTS.md and follow it: install Argus, connect it to you as an MCP server, and turn on its commit check in my project.
 
-Use Argus tools during development:
-1. Call get_security_guidance & search_lessons before writing code.
-2. Call check_conflicts & claim_work before editing shared files.
-3. Call verify_change after editing code (block on quoted evidence).
-4. Call optimize_context (concise/caveman) to save tokens while keeping code verbatim.
-5. Call report_outcome after merge/revert and get_audit_trail to replay history.`;
+Ask me if I want the AI reviewer. If I do, I'll add my own GROQ_API_KEY to the .env file myself.
 
-const STEPS = [
-  {
-    label: "01  Guidance before coding",
-    color: "#17c3a2",
-    title: "Retrieve rules before a single line is written.",
-    desc: "The guidance graph classifies the task, rewrites queries, searches 120 OWASP/CWE rules with hybrid BM25 + vector ranking, grades relevance, and retries up to two times before returning cited examples.",
-    tool: "get_security_guidance",
-    file: "guidance_graph.py",
-    code: `{
-  "language": "python",
-  "framework": "fastapi",
-  "risk_areas": ["input", "auth"],
-  "retries_used": 0,
-  "rules": [
-    {
-      "rule_id": "INP-001",
-      "rule_version": "1.0.0",
-      "title": "Use parameterized SQL queries",
-      "good_example": "cursor.execute(\\"SELECT * FROM users WHERE id = %s\\", (uid,))"
-    }
-  ]
-}`
-  },
-  {
-    label: "02  Coordination between agents",
-    color: "#6f97ff",
-    title: "Stop two coding agents from colliding silently.",
-    desc: "Before editing, Codex or Claude Code claims paths with a TTL expiry on Kafka. Overlapping files return hard file-level warnings; nearby files trigger directory warnings. Path traversal is rejected outright.",
-    tool: "claim_work + check_conflicts",
-    file: "conflict.py",
-    code: `{
-  "has_conflicts": true,
-  "warnings": [
-    {
-      "path": "src/auth.py",
-      "conflicting_agent_id": "dev-a-codex",
-      "level": "file",
-      "reason": "Refactor JWT verification middleware",
-      "expires_at": "2026-12-31T17:00:00Z"
-    }
-  ]
-}`
-  },
-  {
-    label: "03  Verification with quoted lines",
-    color: "#b39bff",
-    title: "Block bad diffs with proof — never hallucinations.",
-    desc: "Parses unified diffs, runs Semgrep, Gitleaks, and built-in analyzers, then asks the LLM judge to quote exact added lines. Any finding without a verbatim match in the diff is discarded automatically.",
-    tool: "verify_change",
-    file: "verifier_graph.py",
-    code: `{
-  "change_id": "pr-42",
-  "decision": "block",
-  "findings": [
-    {
-      "tool": "argus-pattern",
-      "rule_id": "PY-SQLI",
-      "file_path": "app/db.py",
-      "line_number": 14,
-      "quoted_line": "cursor.execute(f\\"SELECT * FROM users WHERE id={uid}\\")",
-      "verified_quote": true
-    }
-  ]
-}`
-  },
-  {
-    label: "04  Lessons from every revert",
-    color: "#f7b733",
-    title: "Turn every revert into memory for the next agent.",
-    desc: "Reverts, test failures, and findings become confidence-scored lessons searchable across sessions. Poisoning defense quarantines malicious attempts to weaken curated security rules.",
-    tool: "report_outcome + search_lessons",
-    file: "lessons_graph.py",
-    code: `{
-  "lesson_id": "lsn_a8f29c140e",
-  "outcome": "reverted",
-  "confidence": 0.85,
-  "verified": true,
-  "flagged_poison": false,
-  "summary": "Reverted SQL change: f-string interpolation broke parameterized query invariant."
-}`
-  },
-  {
-    label: "05  Audit trail and token saver",
-    color: "#e477b4",
-    title: "Replay every change and trim wasted tokens.",
-    desc: "Every action is SHA-256 hash-chained in append-only storage so edits, deletions, and reorders pinpoint the exact broken index. optimize_context trims filler in concise or caveman mode while keeping code verbatim.",
-    tool: "get_audit_trail + optimize_context",
-    file: "hashchain.py",
-    code: `{
-  "repo": "org/app",
-  "change_id": "pr-42",
-  "chain_valid": true,
-  "broken_index": null,
-  "records": 4,
-  "token_saver": {
-    "mode": "caveman",
-    "savings_pct": 44.2,
-    "preserve_code": true
-  }
-}`
-  }
-];
+From then on:
+1. Before writing code, call get_security_guidance and search_lessons.
+2. Before editing files, call claim_work.
+3. Before committing, call verify_change and fix anything it blocks.
+4. After a merge, revert or failure, call report_outcome.`;
 
-const EDITOR_CONFIGS = {
-  cursor: {
-    path: ".cursor/mcp.json",
-    code: `{
-  "mcpServers": {
-    "argus": {
-      "command": "python",
-      "args": ["-m", "gateway"],
-      "env": {
-        "GROQ_API_KEY": "\${env:GROQ_API_KEY}",
-        "ARGUS_KAFKA_BOOTSTRAP": "localhost:9092"
-      }
-    }
-  }
-}`
-  },
-  claude: {
-    path: ".mcp.json (project root)",
-    code: `{
-  "mcpServers": {
-    "argus": {
-      "type": "stdio",
-      "command": "python",
-      "args": ["-m", "gateway"],
-      "env": {
-        "GROQ_API_KEY": "\${GROQ_API_KEY}"
-      }
-    }
-  }
-}`
-  },
-  antigravity: {
-    path: "~/.gemini/antigravity/mcp_config.json",
-    code: `{
-  "mcpServers": {
-    "argus": {
-      "command": "python",
-      "args": ["-m", "gateway"],
-      "env": {
-        "GROQ_API_KEY": "\${GROQ_API_KEY}",
-        "ARGUS_KAFKA_BOOTSTRAP": "localhost:9092"
-      }
-    }
-  }
-}`
-  },
-  vscode: {
-    path: ".vscode/mcp.json",
-    code: `{
-  "servers": {
-    "argus": {
-      "type": "stdio",
-      "command": "python",
-      "args": ["-m", "gateway"],
-      "env": {
-        "GROQ_API_KEY": "\${env:GROQ_API_KEY}"
-      }
-    }
-  }
-}`
-  }
+const INSTALL = `uv tool install git+https://github.com/Puneet902/Argus
+argus hook`;
+// name, robot colour, and the file that `argus connect` output goes in
+const OWNERS = {
+  any: ["Any agent", "#f58b3a"],
+  "claude-code": ["Claude Code", "#ff9fc9", ".mcp.json"],
+  codex: ["Codex", "#ff7466", "~/.codex/config.toml"],
+  cursor: ["Cursor", "#6c95ff", ".cursor/mcp.json"],
+  vscode: ["VS Code", "#8ccbff", ".vscode/mcp.json"],
+  antigravity: ["Antigravity", "#bba6ff", "~/.gemini/antigravity/mcp_config.json"],
 };
 
-// Announcement dismiss
-document.getElementById("closeAnnounce").addEventListener("click", () => {
-  document.getElementById("announceBar").style.display = "none";
-});
+const $ = (id) => document.getElementById(id);
 
-// Prompt modal
-const modal = document.getElementById("promptModal");
-document.querySelectorAll(".open-prompt-btn").forEach((btn) => {
-  btn.addEventListener("click", () => { modal.hidden = false; });
-});
-document.getElementById("closeModal").addEventListener("click", () => { modal.hidden = true; });
-modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
-
-async function copyText(text, btn, doneLabel = "Copied") {
-  await navigator.clipboard.writeText(text);
-  if (!btn) return;
-  const orig = btn.textContent;
-  btn.classList.add("copied");
-  if (orig && orig.trim()) btn.textContent = doneLabel;
-  setTimeout(() => {
-    btn.classList.remove("copied");
-    if (orig && orig.trim()) btn.textContent = orig;
-  }, 1600);
+function choose(name) {
+  const [label, , file] = OWNERS[name];
+  const steps = file
+    ? [["In your project, install him and check every commit", INSTALL], [`Print the settings for ${label}`, `argus connect ${name}`], [`Paste what it prints into <code>${file}</code>, then restart ${label}`]]
+    : [["Paste this into your coding agent. It does the rest.", SETUP_PROMPT]];
+  $("steps").classList.toggle("single", steps.length === 1);
+  $("steps").innerHTML = steps.map(([title, text]) => `<li><p>${title}</p>${text ? `<div class="code"><pre>${text}</pre><button type="button" class="btn small orange">Copy</button></div>` : ""}</li>`).join("");
+  document.querySelectorAll(".pick").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.name === name)));
 }
 
-document.getElementById("copyModalPromptBtn").addEventListener("click", (e) => {
-  copyText(SETUP_PROMPT, e.currentTarget, "Copied prompt!");
-});
+$("picks").innerHTML = Object.entries(OWNERS).map(([name, [label, color]]) => `<button type="button" class="pick" data-name="${name}" style="--c:${color}">${window.robotFace(color)}${label}</button>`).join("");
+$("picks").addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b) choose(b.dataset.name); });
+$("steps").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (b) copy(b, b.previousElementSibling.textContent, "Copied"); });
+choose("any");
 
-// Step tabs
-let currentStep = 0;
-function renderStep(idx) {
-  currentStep = idx;
-  const s = STEPS[idx];
-  document.getElementById("stepLabel").textContent = s.label;
-  document.getElementById("stepLabel").style.color = s.color;
-  document.getElementById("stepTitle").textContent = s.title;
-  document.getElementById("stepDesc").textContent = s.desc;
-  document.getElementById("stepToolChip").textContent = s.tool;
-  document.getElementById("previewTitle").textContent = s.file;
-  document.getElementById("previewCode").textContent = s.code;
+async function copy(button, text, done) {
+  const label = button.dataset.label || (button.dataset.label = button.textContent);
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = done;
+  } catch {
+    $("adopt").scrollIntoView();
+    button.textContent = "Select the text and copy it";
+  }
+  setTimeout(() => { button.textContent = label; }, 2200);
 }
-document.querySelectorAll(".step-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".step-tab").forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    renderStep(Number(tab.dataset.step));
-  });
-});
-document.getElementById("copyStepPromptBtn").addEventListener("click", (e) => {
-  const s = STEPS[currentStep];
-  copyText(`Use Argus tool ${s.tool} for this task: `, e.currentTarget, "Copied!");
-});
-
-// Editor configs
-let activeEditor = "cursor";
-function renderEditor() {
-  const cfg = EDITOR_CONFIGS[activeEditor];
-  document.getElementById("editorPath").textContent = cfg.path;
-  document.getElementById("editorConfigCode").textContent = cfg.code;
-}
-document.querySelectorAll(".e-tab").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".e-tab").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    activeEditor = btn.dataset.editor;
-    renderEditor();
-  });
-});
-document.getElementById("copyEditorConfig").addEventListener("click", (e) => {
-  copyText(EDITOR_CONFIGS[activeEditor].code, e.currentTarget, "Copied!");
-});
-document.querySelectorAll("[data-copy-text]").forEach((btn) => {
-  btn.addEventListener("click", () => copyText(btn.dataset.copyText, btn, "Copied!"));
-});
-
-// Audit tamper simulator
-const CHAIN = [
-  { idx: 0, type: "tool.get_security_guidance", payload: "area=input, rules=4", prev: "00000000…0000", hash: "7a4f19c2…8b31" },
-  { idx: 1, type: "verifier.finding", payload: "decision=block, rule=PY-SQLI", prev: "7a4f19c2…8b31", hash: "e21c08d4…49aa" },
-  { idx: 2, type: "lesson.created", payload: "outcome=reverted", prev: "e21c08d4…49aa", hash: "9f52be11…c702" }
-];
-function renderChain(tampered) {
-  const status = document.getElementById("chainStatus");
-  const container = document.getElementById("chainCards");
-  container.innerHTML = "";
-  CHAIN.forEach((rec, i) => {
-    const broken = tampered && i >= 1;
-    const card = document.createElement("div");
-    card.className = "chain-card" + (broken ? " broken" : "");
-    card.innerHTML = `
-      <strong>#${rec.idx} · ${rec.type}</strong>
-      <div>payload: ${tampered && i === 1 ? "decision=pass  ← TAMPERED" : rec.payload}</div>
-      <div>prev: ${tampered && i === 2 ? "e21c08d4…49aa (BROKEN)" : rec.prev}</div>
-      <div>hash: ${tampered && i === 1 ? "deadbeef…XXXX (MISMATCH)" : rec.hash}</div>
-    `;
-    container.appendChild(card);
-  });
-  status.className = "chain-status " + (tampered ? "invalid" : "valid");
-  status.textContent = tampered
-    ? "✖ TAMPER DETECTED at index 1 · Chain failed"
-    : "● CHAIN VALID · 3/3 records verified";
-}
-document.getElementById("tamperBtn").addEventListener("click", () => renderChain(true));
-document.getElementById("resetBtn").addEventListener("click", () => renderChain(false));
-
-renderStep(0);
-renderEditor();
-renderChain(false);
-
-// 3D perspective tilt on the event flow card
-const stoneCard = document.querySelector(".stone-card");
-const stoneFrame = document.querySelector(".stone-frame");
-if (stoneCard && stoneFrame) {
-  stoneFrame.addEventListener("mousemove", (e) => {
-    const r = stoneFrame.getBoundingClientRect();
-    const rx = ((e.clientY - r.top) / r.height - 0.5) * -10;
-    const ry = ((e.clientX - r.left) / r.width - 0.5) * 12;
-    stoneCard.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-  });
-  stoneFrame.addEventListener("mouseleave", () => {
-    stoneCard.style.transform = "rotateX(0deg) rotateY(0deg)";
-  });
-}
+$("heroCopy").addEventListener("click", (e) => copy(e.currentTarget, SETUP_PROMPT, "Copied. Paste it in your agent"));
