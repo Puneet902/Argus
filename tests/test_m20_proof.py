@@ -88,7 +88,7 @@ def test_a_merge_conflict_gets_a_clear_answer(shop: Path, git: GitRunner) -> Non
             git(shop, "checkout", "-q", "-")
         (shop / "shop.py").write_text(text, encoding="utf-8")
         git(shop, "commit", "-qam", text.strip(), "--no-verify")
-    subprocess.run(["git", "merge", "other"], cwd=shop, capture_output=True)
+    git(shop, "merge", "other")
     out = argus(shop, "check")
     assert out.returncode == 2
     assert "Finish the merge first" in out.stderr
