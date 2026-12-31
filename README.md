@@ -41,7 +41,32 @@ the Argus MCP server (python -m gateway).
 
 ---
 
-## 🎯 The Problem Argus Solves
+## 💡 What Is Argus, Really? (Plain-English Example)
+
+Argus is **NOT just a security scanner**. It is the **shared brain, coordination layer, and ground-truth history** for every AI coding agent touching your repository.
+
+Imagine **two developers working on the same repo at the same time**:
+- **Developer A** is using **Codex / ChatGPT** on their laptop.
+- **Developer B** is using **Claude Code** on their laptop.
+
+Without Argus, their agents are **blind to each other and forgetful across sessions**:
+1. Both agents edit `src/auth.py` and collide.
+2. One agent ships a change that gets **reverted** because it broke login or introduced a bug.
+3. Next week, the other agent (having no memory of that revert) proposes the **exact same broken change** again.
+4. When something breaks, nobody has a single ordered record of *which agent did what, which rules it checked, and why it failed*.
+
+**With Argus connected to both agents:**
+1. **Before coding:** Both agents ask `get_security_guidance` (curated rules) and `search_lessons` (past reverts & failures so they **never repeat last week's mistake**).
+2. **Before editing:** Both call `check_conflicts` and `claim_work`. Developer B's Claude Code immediately gets warned that Developer A's agent is already editing `src/auth.py`.
+3. **After coding:** Both call `verify_change` — Argus checks the diff with static scanners + a quoting LLM judge and returns `pass`, `warn`, or `block` quoting the exact lines.
+4. **After merge or revert:** `report_outcome` records what happened and extracts a **reusable lesson** (e.g., *"Don't remove token expiry check in `auth.py` — caused revert in PR #42"*).
+5. **Anytime:** `get_audit_trail` replays the **complete, tamper-evident story** of the change across all agents.
+
+> **Important note on sync:** Each developer runs Argus with their own `GROQ_API_KEY` (no forced hosting). For **cross-laptop sharing** of claims, lessons, and audit logs across a team, point every developer's `ARGUS_KAFKA_BOOTSTRAP` and `DATABASE_URL` at your team's shared Kafka (Redpanda / Confluent Cloud) and Postgres (`pgvector`) instance.
+
+---
+
+## 🎯 The Four Problems Argus Solves
 
 AI coding agents write code fast — and introduce four recurring risks:
 
