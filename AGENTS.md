@@ -74,6 +74,7 @@ Connect your IDE/agent via MCP config (`mcp.json`):
 4. Call `verify_change` **after** writing code (returns `pass`, `warn`, or `block` with quoted evidence).
 5. Call `report_outcome` **after** merge, revert, or finding.
 6. Call `get_audit_trail` **anytime** to verify the SHA-256 hash chain and replay a change.
+7. Call `optimize_context` (`standard` | `concise` | `caveman`) **before** large LLM calls to cut tokens while keeping code blocks verbatim.
 
 ## Architecture Rule
 

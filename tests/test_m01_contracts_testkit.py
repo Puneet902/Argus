@@ -61,7 +61,7 @@ def test_event_schema_valid_and_invalid() -> None:
 
 def test_all_seven_tool_schemas_export() -> None:
     exported = export_tool_json_schemas()
-    assert len(TOOL_SCHEMAS) == 7
+    assert len(TOOL_SCHEMAS) == 8
     assert set(exported.keys()) == {
         "get_security_guidance",
         "check_conflicts",
@@ -70,6 +70,7 @@ def test_all_seven_tool_schemas_export() -> None:
         "verify_change",
         "report_outcome",
         "get_audit_trail",
+        "optimize_context",
     }
     for name, spec in exported.items():
         assert "properties" in spec["input"], name

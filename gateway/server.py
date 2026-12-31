@@ -29,6 +29,8 @@ from contracts.tools import (
     GetAuditTrailOutput,
     GetSecurityGuidanceInput,
     GetSecurityGuidanceOutput,
+    OptimizeContextInput,
+    OptimizeContextOutput,
     ReportOutcomeInput,
     ReportOutcomeOutput,
     SearchLessonsInput,
@@ -40,6 +42,7 @@ from contracts.tools import (
 from gateway.auth import TokenStore
 from gateway.ratelimit import SlidingWindowRateLimiter
 from gateway.redaction import redact_obj, redact_secrets
+from gateway.token_saver import compress_context
 
 ToolHandler = Callable[[str, Any, str], dict[str, Any]]
 
@@ -108,6 +111,20 @@ def default_handlers() -> dict[str, ToolHandler]:
             event_id=event_id,
         ).model_dump(mode="json")
 
+    def _optimize(agent_id: str, inp: OptimizeContextInput, event_id: str) -> dict[str, Any]:
+        _ = agent_id
+        res = compress_context(inp.text, mode=inp.mode, preserve_code=inp.preserve_code)
+        return OptimizeContextOutput(
+            mode=res.mode,
+            compressed_text=res.compressed_text,
+            system_directive=res.system_directive,
+            original_tokens=res.original_tokens,
+            compressed_tokens=res.compressed_tokens,
+            saved_tokens=res.saved_tokens,
+            savings_pct=res.savings_pct,
+            event_id=event_id,
+        ).model_dump(mode="json")
+
     return {
         "get_security_guidance": _guidance,
         "check_conflicts": _conflicts,
@@ -116,6 +133,7 @@ def default_handlers() -> dict[str, ToolHandler]:
         "verify_change": _verify,
         "report_outcome": _outcome,
         "get_audit_trail": _audit,
+        "optimize_context": _optimize,
     }
 
 
@@ -365,6 +383,24 @@ def build_mcp_server(gateway: ArgusGateway, default_auth_header: str | None = No
         return gateway.call_tool(
             "get_audit_trail",
             {"repo": repo, "change_id": change_id, "verify_chain": verify_chain},
+            auth_header=default_auth_header,
+        )
+
+    @mcp.tool()
+    def optimize_context(
+        text: str,
+        repo: str = "local",
+        mode: str = "concise",
+        preserve_code: bool = True,
+    ) -> dict[str, Any]:
+        return gateway.call_tool(
+            "optimize_context",
+            {
+                "repo": repo,
+                "text": text,
+                "mode": mode,
+                "preserve_code": preserve_code,
+            },
             auth_header=default_auth_header,
         )
 

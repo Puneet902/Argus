@@ -66,7 +66,7 @@ def test_gateway_all_seven_tools_and_event_emission() -> None:
     gw = ArgusGateway(bus=bus, token_store=tokens)
     header = f"Bearer {tok}"
 
-    assert len(gw.list_tools()) == 7
+    assert len(gw.list_tools()) == 8
     assert gw.call_tool("get_security_guidance", {"task": "sql query", "repo": "org/r"}, auth_header=header)["language"] == "python"
     assert gw.call_tool("check_conflicts", {"repo": "org/r", "paths": ["a.py"]}, auth_header=header)["has_conflicts"] is False
     assert gw.call_tool("claim_work", {"repo": "org/r", "paths": ["a.py"], "reason": "editing auth"}, auth_header=header)["repo"] == "org/r"

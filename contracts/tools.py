@@ -151,6 +151,25 @@ class GetAuditTrailOutput(ToolSchema):
     event_id: str
 
 
+# 8. optimize_context
+class OptimizeContextInput(ToolSchema):
+    repo: str = Field(default="local", min_length=1, max_length=200)
+    text: str = Field(..., max_length=500_000)
+    mode: str = Field(default="concise", pattern=r"^(standard|concise|caveman)$")
+    preserve_code: bool = True
+
+
+class OptimizeContextOutput(ToolSchema):
+    mode: str
+    compressed_text: str
+    system_directive: str
+    original_tokens: int = Field(ge=0)
+    compressed_tokens: int = Field(ge=0)
+    saved_tokens: int = Field(ge=0)
+    savings_pct: float = Field(ge=0.0, le=100.0)
+    event_id: str
+
+
 TOOL_SCHEMAS: dict[str, tuple[type[ToolSchema], type[ToolSchema]]] = {
     "get_security_guidance": (GetSecurityGuidanceInput, GetSecurityGuidanceOutput),
     "check_conflicts": (CheckConflictsInput, CheckConflictsOutput),
@@ -159,6 +178,7 @@ TOOL_SCHEMAS: dict[str, tuple[type[ToolSchema], type[ToolSchema]]] = {
     "verify_change": (VerifyChangeInput, VerifyChangeOutput),
     "report_outcome": (ReportOutcomeInput, ReportOutcomeOutput),
     "get_audit_trail": (GetAuditTrailInput, GetAuditTrailOutput),
+    "optimize_context": (OptimizeContextInput, OptimizeContextOutput),
 }
 
 
