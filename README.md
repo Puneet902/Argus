@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Puneet902/Argus/actions/workflows/ci.yml/badge.svg)](https://github.com/Puneet902/Argus/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-f58b3a?style=flat-square&labelColor=241b2c)](LICENSE) ![Python 3.12](https://img.shields.io/badge/python-3.12-6c95ff?style=flat-square&labelColor=241b2c&logo=python&logoColor=white) ![Works with MCP](https://img.shields.io/badge/works_with-MCP-bba6ff?style=flat-square&labelColor=241b2c)
 
-[Website](https://argus-dashboard-omega.vercel.app) &nbsp;|&nbsp; [Get started](#get-started) &nbsp;|&nbsp; [Commands](#commands) &nbsp;|&nbsp; [Limits](#what-it-cant-do-yet) &nbsp;|&nbsp; [Architecture](docs/architecture.md)
+[Website](https://argus-dashboard-omega.vercel.app) &nbsp;|&nbsp; [Get started](#get-started) &nbsp;|&nbsp; [Commands](#commands) &nbsp;|&nbsp; [Contribute](#contribute) &nbsp;|&nbsp; [Limits](#what-it-cant-do-yet) &nbsp;|&nbsp; [Architecture](docs/architecture.md)
 
 </div>
 
@@ -310,6 +310,12 @@ contracts/   shared data types
 See [docs/architecture.md](docs/architecture.md) for more. To work on Argus itself, follow [AGENTS.md](AGENTS.md).
 
 </details>
+
+## Contribute
+
+Argus is open source, and pull requests are welcome. Fork it, make your change and open a pull request. The maintainer reviews each one before it reaches `main`. [CONTRIBUTING.md](CONTRIBUTING.md) shows the steps.
+
+Found a bug or have an idea? [Open an issue](https://github.com/Puneet902/Argus/issues).
 
 ## License
 
