@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from contracts.domain import RiskArea, RuleCitation, SearchHit, SecurityRule, Severity
 from contracts.interfaces import ModelClient, VectorStore
+from graphs.task_topics import find_topics, meaningful
 from testkit.embeddings import deterministic_embed, tokenize
 
 AREA_KEYWORDS: dict[RiskArea, tuple[str, ...]] = {
@@ -278,10 +279,11 @@ class GuidanceGraph:
         return {"queries": cleaned}
 
     def _retrieve_node(self, state: GuidanceState) -> dict[str, Any]:
-        merged: dict[str, SearchHit] = {h.doc_id: h for h in state["candidates"]}
         dim = self.store.vector_dim
         lang = state["language"]
-        for query in state["queries"]:
+        topics = find_topics(state["task"]) if state["retries"] == 0 else []
+        found: list[list[SearchHit]] = []
+        for query in [*topics, *state["queries"]]:
             try:
                 q_vec = self.model.embed([query])[0]
                 if len(q_vec) != dim:
@@ -294,24 +296,27 @@ class GuidanceGraph:
                 top_k=max(5, state["max_rules"]),
                 filters={"languages": lang} if lang in {"python", "typescript"} else None,
             )
-            for hit in hits:
-                prev = merged.get(hit.doc_id)
-                if prev is None or hit.score > prev.score:
-                    merged[hit.doc_id] = hit
-        ordered = sorted(merged.values(), key=lambda h: (-h.score, h.doc_id))
-        return {"candidates": ordered[: max(10, state["max_rules"] * 2)]}
+            wanted = meaningful(tokenize(query))
+            # A topic is one word that matters; free text needs more to go on.
+            enough = 1 if query in topics else 2
+            found.append([h for h in hits if len(wanted & self._subject(h)) >= enough])
+        # The best rule of every topic comes before the second best of any.
+        merged: dict[str, SearchHit] = {h.doc_id: h for h in state["candidates"]}
+        for place in range(max((len(hits) for hits in found), default=0)):
+            for hits in found:
+                if place < len(hits):
+                    merged.setdefault(hits[place].doc_id, hits[place])
+        return {"candidates": list(merged.values())[: max(10, state["max_rules"] * 2)]}
+
+    def _subject(self, hit: SearchHit) -> set[str]:
+        """What a rule is about: its title and tags, not every word in its examples."""
+        rule = self.rules_by_id.get(hit.doc_id)
+        text = f"{rule.title} {' '.join(rule.tags)}" if rule else hit.text
+        return meaningful(tokenize(text))
 
     def _grade_node(self, state: GuidanceState) -> dict[str, Any]:
-        task_tokens = set(tokenize(state["task"]))
-        area_values = {a.value for a in state["risk_areas"]}
-        graded: list[SearchHit] = []
-        for hit in state["candidates"]:
-            doc_tokens = set(tokenize(hit.text))
-            overlap = len(task_tokens & doc_tokens)
-            area_match = hit.metadata.get("area") in area_values
-            if hit.score >= self.min_score or overlap >= 2 or area_match:
-                graded.append(hit)
-        return {"graded": graded}
+        # Scores only compare hits of one search, so a weak hit is one far below its own best.
+        return {"graded": [h for h in state["candidates"] if h.score >= self.min_score]}
 
     def _should_retry(self, state: GuidanceState) -> str:
         if len(state["graded"]) >= min(self.min_evidence, state["max_rules"]):
@@ -324,7 +329,7 @@ class GuidanceGraph:
         return {"retries": state["retries"] + 1}
 
     def _build_answer_node(self, state: GuidanceState) -> dict[str, Any]:
-        selected = (state["graded"] or state["candidates"])[: state["max_rules"]]
+        selected = state["graded"][: state["max_rules"]]
         citations: list[RuleCitation] = []
         for hit in selected:
             rule = self.rules_by_id.get(hit.doc_id)
@@ -365,6 +370,8 @@ class GuidanceGraph:
             f"Found {len(citations)} cited rule(s) for {state['language']} "
             f"({', '.join(a.value for a in state['risk_areas'])})."
         )
+        if not citations:
+            summary = "No rule fits this task. That does not mean it is safe, so check it as usual."
         return {"rules": citations, "summary": summary}
 
     def _build_graph(self) -> Any:

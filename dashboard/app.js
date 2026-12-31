@@ -1,5 +1,5 @@
 const SETUP_PROMPT = `Set up https://github.com/Puneet902/Argus for me.
-Read AGENTS.md and follow it: install Argus, connect it to you as an MCP server, and turn on its commit check in my project.
+Read AGENTS.md and follow it: install Argus, connect it to you as an MCP server, and turn on its commit check in my project. If you're Claude Code or Codex, turn on its truth check too.
 
 Ask me if I want the AI reviewer. If I do, I'll add my own GROQ_API_KEY to the .env file myself.
 
@@ -11,6 +11,8 @@ From then on:
 
 const INSTALL = `uv tool install git+https://github.com/Puneet902/Argus
 argus hook`;
+// Agents that let Argus check what they say when they're done.
+const CHECKS_WORDS = ["claude-code", "codex"];
 // name, robot colour, and the file that `argus connect` output goes in
 const OWNERS = {
   any: ["Any agent", "#f58b3a"],
@@ -26,7 +28,7 @@ const $ = (id) => document.getElementById(id);
 function choose(name) {
   const [label, , file] = OWNERS[name];
   const steps = file
-    ? [["In your project, install him and check every commit", INSTALL], [`Print the settings for ${label}`, `argus connect ${name}`], [`Paste what it prints into <code>${file}</code>, then restart ${label}`]]
+    ? [["In your project, install him and check every commit", CHECKS_WORDS.includes(name) ? `${INSTALL}\nargus hook ${name}` : INSTALL], [`Print the settings for ${label}`, `argus connect ${name}`], [`Paste what it prints into <code>${file}</code>, then restart ${label}`]]
     : [["Paste this into your coding agent. It does the rest.", SETUP_PROMPT]];
   $("steps").classList.toggle("single", steps.length === 1);
   $("steps").innerHTML = steps.map(([title, text]) => `<li><p>${title}</p>${text ? `<div class="code"><pre>${text}</pre><button type="button" class="btn small orange">Copy</button></div>` : ""}</li>`).join("");

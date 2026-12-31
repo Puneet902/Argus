@@ -108,6 +108,21 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_hook(args: argparse.Namespace) -> int:
+    if args.agent:
+        from argus import agenthook
+
+        path, changed = agenthook.switch(_root(), args.agent, on=not args.remove)
+        if args.remove:
+            print(f"Removed Argus from {path}." if changed else "Argus wasn't switched on there.")
+            return OK
+        print(
+            f"When {args.agent} says it's done, Argus now checks if that's true.\n"
+            f"Settings: {path}\nThis file is for your computer only, so keep it out of Git.\n"
+            "Start a new session for it to take effect."
+        )
+        if args.agent == "codex":
+            print("Codex asks you to trust new hooks once: type /hooks in Codex.")
+        return OK
     if args.remove:
         removed = gitrepo.remove_hook(_root())
         print("Removed the Argus hook." if removed else "There is no Argus hook here.")
@@ -220,6 +235,73 @@ def cmd_run(args: argparse.Namespace) -> int:
             )
             state.close()
     return result.exit_code
+
+
+def cmd_truth(args: argparse.Namespace) -> int:
+    from argus import agenthook
+    from argus.state import SharedState
+    from argus.truth import Verdict, check_claims, gather
+
+    if args.hook:
+        # A mistake in here must never stop the agent from working.
+        try:
+            raw = sys.stdin.buffer.read().decode("utf-8", "replace")
+            answer = agenthook.handle(raw, args.agent)
+        except Exception as exc:
+            print(f"Argus skipped this check: {_clean(str(exc))[:300]}", file=sys.stderr)
+            answer = {}
+        if answer:
+            print(json.dumps(answer))
+        return OK
+    root = _root()
+    if args.file in {None, "-"}:
+        text = sys.stdin.buffer.read().decode("utf-8", "replace")
+    else:
+        text = Path(args.file).read_text(encoding="utf-8", errors="replace")
+    if args.base.startswith("-"):
+        raise gitrepo.GitError(f"Not a valid branch or commit: {args.base}")
+    start = gitrepo.git(["merge-base", args.base, "HEAD"], root).strip()
+    state = SharedState()
+    repo = gitrepo.repo_name(root)
+    seen = gather(state, repo, root, start=start, start_head=None)
+    claims = check_claims(text, seen) if seen else []
+    if not claims:
+        print("Argus found nothing here that it can check.")
+        return OK
+    agenthook.record(state, repo, args.agent, claims)
+    words = {Verdict.TRUE: "TRUE", Verdict.FALSE: "FALSE", Verdict.UNPROVEN: "NOT PROVEN"}
+    for c in claims:
+        print(f"{words[c.verdict]:<11} {_clean(c.said)}\n{'':<11} {_clean(c.fact)}")
+        if args.format == "github" and c.verdict is Verdict.FALSE:
+            line = _github_escape(_clean(f'"{c.said}" {c.fact}'))
+            print(f"::warning title=Not true::{line}")
+    false = sum(c.verdict is Verdict.FALSE for c in claims)
+    print(f"\n{len(claims)} claim(s) checked, {false} false.")
+    return BLOCKED if false and args.format != "github" else OK
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from argus import report
+    from argus.state import SharedState, default_db_path
+
+    made = report.build(SharedState(), gitrepo.repo_name(_root()), args.days)
+    if args.html:
+        path = Path(args.out) if args.out else default_db_path().parent / "report.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(report.to_html(made), encoding="utf-8")
+        print(f"Saved: {path}")
+        return OK
+    if not made.agents:
+        print("No claims checked yet. Switch it on with `argus hook claude-code`.")
+        return OK
+    print(f"{'Agent':<20} {'True':>5}  Claims  False  Not proven")
+    for a in made.agents:
+        unsure = a.claims - a.true - a.false
+        print(
+            f"{_clean(a.agent)[:20]:<20} {a.percent:>4}%  {a.claims:>6}  {a.false:>5}  {unsure:>10}"
+        )
+    print(f"\nThe last {args.days} days in {_clean(made.repo)}. First answers only.")
+    return OK
 
 
 def cmd_saved(args: argparse.Namespace) -> int:
@@ -355,7 +437,13 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--format", choices=["text", "json", "github"], default="text")
     check.set_defaults(run=cmd_check)
 
-    hook = sub.add_parser("hook", help="check every commit in this repository automatically")
+    hook = sub.add_parser("hook", help="check every commit, or what an agent says, automatically")
+    hook.add_argument(
+        "agent",
+        nargs="?",
+        choices=["claude-code", "codex"],
+        help="check this agent's answers when it says it's done",
+    )
     hook.add_argument("--remove", action="store_true")
     hook.set_defaults(run=cmd_hook)
 
@@ -377,6 +465,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("saved", help="show how many tokens Argus saved here").set_defaults(
         run=cmd_saved
     )
+
+    truth = sub.add_parser("truth", help="check if what an agent says it did is true")
+    truth.add_argument("--file", metavar="TEXT", help="the message to check, or - for input")
+    truth.add_argument("--base", metavar="REF", default="HEAD", help="where its work started")
+    truth.add_argument("--agent", default="command-line", help="whose message it is")
+    truth.add_argument("--format", choices=["text", "github"], default="text")
+    truth.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)
+    truth.set_defaults(run=cmd_truth)
+    score = sub.add_parser("score", help="show which agent tells the truth, and make a report")
+    score.add_argument("--days", type=int, default=30)
+    score.add_argument("--html", action="store_true", help="save a page you can share")
+    score.add_argument("--out", metavar="FILE", help="where to save the page")
+    score.set_defaults(run=cmd_report)
 
     watch = sub.add_parser("watch", help="follow what every agent is doing, live")
     watch.add_argument("--blocked", action="store_true", help="only show blocked changes")

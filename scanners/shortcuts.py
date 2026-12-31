@@ -48,7 +48,11 @@ _CHECKS_OFF = re.compile(
 )
 
 
-def _test_names(lines: list[str]) -> Counter[str]:
+def is_test_file(path: str) -> bool:
+    return bool(_CODE_FILE.search(path) and _TEST_FILE.search(path))
+
+
+def test_names(lines: list[str]) -> Counter[str]:
     names: Counter[str] = Counter()
     for line in lines:
         if match := _TEST_NAME.search(line[:500]):
@@ -62,7 +66,7 @@ def _asserts(lines: list[str]) -> int:
 
 def _in_tests(file: ChangedFile, gone: Counter[str]) -> list[StaticFinding]:
     out: list[StaticFinding] = []
-    removed = _test_names(file.removed)
+    removed = test_names(file.removed)
     missing = [name for name in removed if gone[name] > 0]
     if missing:
         shown = ", ".join(missing[:3]) + (
@@ -113,9 +117,9 @@ def find_shortcuts(diff: str) -> list[StaticFinding]:
     # A test that moved to another file is not gone.
     gone: Counter[str] = Counter()
     for file in files:
-        gone.update(_test_names(file.removed))
+        gone.update(test_names(file.removed))
     for file in files:
-        gone.subtract(_test_names([text for _, text in file.added]))
+        gone.subtract(test_names([text for _, text in file.added]))
     out: list[StaticFinding] = []
     for file in files:
         is_code = bool(_CODE_FILE.search(file.path))

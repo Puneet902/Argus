@@ -1,4 +1,4 @@
-"""Hybrid vector + BM25/keyword rule store with RRF fusion and idempotent ingestion."""
+"""Rule search by shared words (BM25) and vectors, with idempotent ingestion."""
 
 from __future__ import annotations
 
@@ -20,13 +20,13 @@ def rule_to_search_text(rule: SecurityRule) -> str:
     langs = " ".join(rule.languages)
     cwe = rule.cwe_id or ""
     return (
-        f"{rule.id} {rule.title} {rule.area.value} {langs} {cwe} {tags} "
+        f"{rule.id} {rule.title} {rule.title} {rule.area.value} {langs} {cwe} {tags} {tags} {tags} "
         f"{rule.rule} {rule.bad_example} {rule.good_example}"
     )
 
 
 class HybridRuleStore(VectorStore):
-    """Offline-capable hybrid VectorStore using cosine similarity + BM25 + RRF."""
+    """Offline-capable hybrid VectorStore using BM25 and cosine similarity."""
 
     def __init__(self, *, embedding_model: str = "argus-hash-v1", vector_dim: int = 128) -> None:
         self._embedding_model = embedding_model
@@ -131,8 +131,6 @@ class HybridRuleStore(VectorStore):
         vec_scores = [
             (doc_id, max(0.0, cosine_similarity(q_vec, vec))) for doc_id, _t, vec, _m in candidates
         ]
-        vec_scores.sort(key=lambda pair: (-pair[1], pair[0]))
-        vec_rank = {doc_id: rank for rank, (doc_id, _s) in enumerate(vec_scores, start=1)}
 
         # BM25 keyword ranking
         doc_tokens = {doc_id: tokenize(text) for doc_id, text, _v, _m in candidates}
@@ -157,18 +155,17 @@ class HybridRuleStore(VectorStore):
                 denom = tf[qt] + k1 * (1.0 - b + b * dl / avg_len)
                 score += idf * (tf[qt] * (k1 + 1.0)) / denom
             bm25_scores.append((doc_id, score))
-        bm25_scores.sort(key=lambda pair: (-pair[1], pair[0]))
-        bm25_rank = {doc_id: rank for rank, (doc_id, _s) in enumerate(bm25_scores, start=1)}
 
-        # Reciprocal Rank Fusion (RRF)
+        # Shared words decide. Closeness of the hashed vectors only settles near-ties, because it is
+        # mostly chance for short questions.
         doc_map = {doc_id: (text, meta) for doc_id, text, _v, meta in candidates}
-        rrf_k = 60.0
+        words = dict(bm25_scores)
+        best = max(words.values()) or 1.0
         fused: list[SearchHit] = []
-        for doc_id in doc_map:
+        for doc_id, closeness in vec_scores:
             text, meta = doc_map[doc_id]
-            rrf = (1.0 / (rrf_k + vec_rank[doc_id])) + (1.0 / (rrf_k + bm25_rank[doc_id]))
-            norm_score = min(1.0, round(rrf * (rrf_k + 1.0) / 2.0, 6))
-            fused.append(SearchHit(doc_id=doc_id, score=norm_score, text=text, metadata=meta))
+            score = min(1.0, round(0.9 * words[doc_id] / best + 0.1 * closeness, 6))
+            fused.append(SearchHit(doc_id=doc_id, score=score, text=text, metadata=meta))
         fused.sort(key=lambda h: (-h.score, h.doc_id))
         return fused[:top_k]
 

@@ -62,6 +62,9 @@ def outgoing(event: ArgusEvent) -> ArgusEvent | None:
         payload = {k: payload[k] for k in ("tool", "status", "error_code") if k in payload}
     else:
         payload = {k: v for k, v in payload.items() if k != "diff_excerpt"}
+        if event.event_type == "truth.checked":  # The verdicts may leave, the agent's words not.
+            claims = payload.get("claims", [])
+            payload["claims"] = [{k: v for k, v in c.items() if k != "said"} for c in claims]
     # One key per repo, so everything about a repo arrives in order.
     return event.model_copy(update={"payload": payload, "key": event.repo})
 
@@ -252,6 +255,10 @@ def describe(event: ArgusEvent) -> str | None:
         case "proof.tests":
             outcome = "passed" if data.get("exit_code") == 0 else "FAILED"
             text = f"tests {outcome}: {data.get('command')}"
+        case "truth.checked":
+            wrong = [c for c in data.get("claims", []) if c.get("verdict") == "false"]
+            text = f"said {len(data.get('claims', []))} things, {len(wrong)} of them false"
+            text += f": {wrong[0].get('fact')}" if wrong else ""
         case "claim.created":
             text = f"reserved {', '.join(data.get('paths', []))}"
         case "claim.released":

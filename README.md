@@ -30,12 +30,12 @@ Unsafe code, passwords and made-up packages are stopped before the commit, with 
 <tr>
 <td width="42%">
 
-### He wants proof
+### He catches lies
 
-"All tests pass" isn't enough. Argus tells you if they really passed on exactly this code.
+"I updated pay.py, added 3 tests, and they all pass." Argus checks each part, and sends the agent back if it isn't true.
 
 </td>
-<td><img src="docs/images/prove.png" alt="An agent says every test passes. Argus finds the code changed after the last run, then confirms it after a real test run"></td>
+<td><img src="docs/images/prove.png" alt="An agent says it updated pay.py and added 3 passing tests. Argus finds that none of it is true, sends it back, and checks again"></td>
 </tr>
 <tr>
 <td width="42%">
@@ -71,7 +71,13 @@ argus hook
 argus connect claude-code
 ```
 
-Paste the printed settings into your agent's MCP file: `.mcp.json` for Claude Code, `~/.codex/config.toml` for Codex, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for VS Code (use `argus connect vscode`).
+**4. Check what it says** (Claude Code and Codex)
+
+```bash
+argus hook claude-code
+```
+
+For step 3, paste the printed settings into your agent's MCP file: `.mcp.json` for Claude Code, `~/.codex/config.toml` for Codex, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for VS Code (use `argus connect vscode`).
 
 > [!TIP]
 > Or let your agent do all of it. Paste this:
@@ -85,7 +91,8 @@ Paste the printed settings into your agent's MCP file: `.mcp.json` for Claude Co
 | Problem | What Argus does |
 | --- | --- |
 | An agent writes unsafe code or a password | Blocks the commit or pull request and points to the line |
-| An agent says "all tests pass" | Tells you if they really passed on exactly this code |
+| An agent says "done, tests added, all passing" | Checks each claim, and sends the agent back if it isn't true |
+| You don't know which agent to trust | Keeps a truth score for each one |
 | An agent deletes, skips or empties a failing test, or hides errors | Warns you, with the name of the test |
 | An agent adds a package that doesn't exist | Looks the name up on PyPI or npm, and blocks it |
 | Two agents want the same file | The second one is told who has it and until when |
@@ -118,6 +125,34 @@ jobs:
           fetch-depth: 0
       - uses: Puneet902/Argus@main
 ```
+
+</details>
+
+<details>
+<summary><b>Check if your agent tells the truth</b></summary>
+<br>
+
+`argus hook claude-code` or `argus hook codex` checks every "I'm done" message. Argus notes how your files looked when the session started, then compares each claim with what really changed:
+
+| The agent says | Argus looks at |
+| --- | --- |
+| "All tests pass" | Recorded test runs on exactly this code, and whether tests were removed or skipped |
+| "I added 3 tests" | New tests in the change |
+| "I updated `pay.py`", "I deleted it" | The files |
+| "I only changed `pay.py`", "I didn't touch the tests" | Everything else that changed |
+| "Committed", "Pushed" | Git |
+
+If something is false, or a test result can't be confirmed, the agent gets the facts once and can put it right. After that, you get the warning. No AI is used, so a true answer costs no tokens.
+
+```bash
+argus score          # which agent tells the truth
+argus score --html   # a report page you can share
+argus truth --file message.txt --base main   # check any text yourself
+```
+
+On GitHub, the Argus action also compares the pull request description with the change. Those are warnings.
+
+What it can't do: it reads English, and only claims like the ones above. "The bug is fixed" can't be checked this way. Files that you or another agent change during the session count too. For test results, the tests must run through `argus run`. The score counts first answers, and claims nobody could prove count against it.
 
 </details>
 
@@ -236,6 +271,9 @@ This sends the task text and the first 8,000 characters of the change to Groq. K
 | --- | --- |
 | `argus check` | Checks what you are about to commit. `--base main` checks a whole branch |
 | `argus hook` | Checks every commit. `--remove` undoes it |
+| `argus hook claude-code` | Checks what the agent says when it's done. Also for `codex` |
+| `argus truth` | Checks if a message matches the change |
+| `argus score` | Shows which agent tells the truth. `--html` saves a report |
 | `argus learn` | Reads lessons from reverted commits now (agents trigger this when they search) |
 | `argus lessons` | Lists lessons. `--approve ID` shows a sensitive one to agents |
 | `argus claims` | Shows who has reserved which files. `--release ID` frees them after a crash |

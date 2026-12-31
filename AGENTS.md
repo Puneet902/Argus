@@ -44,6 +44,8 @@ The server must start in the user's project folder, because that is how it knows
 
 In the user's project, run `argus hook` with the full path to the program from step 1. If the project already has a pre-commit hook, Argus leaves it alone and prints the line to add.
 
+If you are Claude Code or Codex, also run `argus hook claude-code` or `argus hook codex` there. When you say you're done, Argus then compares your message with the code, Git and recorded test runs. It writes to `.claude/settings.local.json` or `.codex/hooks.json`, which must stay out of Git. Ask the user first, because it changes their agent's settings.
+
 ## 6. Use the tools
 
 1. Before writing code: `get_security_guidance` and `search_lessons`.

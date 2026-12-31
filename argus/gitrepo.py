@@ -137,6 +137,12 @@ def branch_diff(root: Path, base: str) -> tuple[str, str]:
     return _full_diff(root, [f"{base}...HEAD"], "HEAD"), f"commit-{head[:12]}"
 
 
+def between(root: Path, start: str, end: str) -> tuple[str, list[str]]:
+    """The diff and the changed paths between two commits or trees."""
+    names = git(["diff", "--name-only", "--no-renames", "-z", start, end, "--"], root)
+    return _full_diff(root, [start, end], end), [n for n in names.split("\0") if n]
+
+
 def find_reverts(root: Path, *, limit: int = 200) -> list[Revert]:
     """Commits that were undone with `git revert` and have not been put back since."""
     try:

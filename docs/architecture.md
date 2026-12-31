@@ -4,7 +4,7 @@
 1. **MCP Gateway (`gateway/`)** — Stateless MCP server exposing 7 tools over streamable HTTP with hashed bearer token auth, per-token rate limiting, secret redaction, and mandatory event emission per call.
 2. **Event Backbone (`bus/`)** — Kafka topics (`argus.agent.events`, `argus.agent.claims`, `argus.agent.findings`, `argus.agent.lessons`, `argus.audit.log`) with schema validation, idempotent delivery, retries, dead-letter topic, and replay.
 3. **Model Layer (`llm/`)** — Provider-agnostic LLM adapters (Groq default, OpenAI-compatible, Anthropic, Google, Ollama) with role-based routing, retries, fallback, structured JSON repair, cost tracking, and hard budget cap.
-4. **Knowledge & Static Scanners (`knowledge/`, `scanners/`)** — Curated versioned rule base (120+ Python/TypeScript rules), hybrid search (vector + BM25 + RRF), unified diff parser, and static scanners (Semgrep, Gitleaks, dependency audit, plus built-in local engines).
+4. **Knowledge & Static Scanners (`knowledge/`, `scanners/`)** — Curated versioned rule base (120+ Python/TypeScript rules), rule search (task topics + BM25, with vectors to settle near-ties), unified diff parser, and static scanners (Semgrep, Gitleaks, dependency audit, plus built-in local engines).
 5. **LangGraph Workers (`graphs/`)** — Stateful workflows:
    - `guidance_graph`: classify -> rewrite -> retrieve -> grade -> retry (max 2) -> build cited answer
    - `verifier_graph`: parse diff -> static scan -> retrieve rules -> quoting judge -> decision -> optional human interrupt -> emit finding

@@ -328,13 +328,13 @@
   const SHIFT = [
     ["Rules", "Before it writes", DOG,
       says(FACE(PINK), "Your agent", "is about to start", "<blockquote>Add login with JWT tokens.</blockquote>")
-      + says(HIM, "Argus", "hands over the rules that matter", "<ul><li>Pin JWT verification algorithms explicitly</li><li>Log security-relevant events with actor and timestamp</li><li>Never log passwords, tokens, or API keys</li></ul>")],
+      + says(HIM, "Argus", "hands over the rules that matter", "<ul><li>Rate limit authentication endpoints</li><li>Pin JWT verification algorithms explicitly</li><li>Enforce short expiration on access tokens</li></ul>")],
     ["Catch", "When it slips up", RED,
       says(HIM, "Argus", "blocked the commit", `<p class="file">app/orders.py, line 14</p><pre class="diff"><del>- db.execute(f"SELECT * FROM orders WHERE name = '{name}'")</del><ins>+ db.execute("SELECT * FROM orders WHERE name = ?", [name])</ins></pre><p>SQL built from a string; pass values as query parameters instead.</p>`, "bad")],
-    ["Prove", "When it says “done”", LILAC,
-      says(FACE(PINK), "Your agent", "is feeling confident", "<blockquote>All done! Every test passes.</blockquote>")
-      + says(HIM, "Argus", "checked", "<pre>No proof: the code changed after the last test run (shop.py).</pre>", "bad")
-      + says(HIM, "Argus", "checked again, after a real test run", "<pre>Proof: `pytest -q` passed on exactly this code.</pre>", "good")],
+    ["Question", "When it says “done”", LILAC,
+      says(FACE(PINK), "Your agent", "is feeling confident", "<blockquote>Done! I updated pay.py and added 3 tests. All tests pass.</blockquote>")
+      + says(HIM, "Argus", "checked every word", "<pre>pay.py did not change.\nNew tests found: 0.\nNo proof: no test run is on record.</pre>", "bad")
+      + says(HIM, "Argus", "sent it back, and checked again", "<pre>Argus checked this answer. Claims: 3. All true.</pre>", "good")],
     ["Remember", "Next week", BLUE,
       says(FACE(BLUE), "Another agent", "has an idea", "<blockquote>Let’s retry failed payments.</blockquote>")
       + says(HIM, "Argus", "dug this up from your Git history", "<pre>“Retry failed payments” was undone.\nReason: Some customers paid twice.\nFiles: pay.py</pre>", "bad")],

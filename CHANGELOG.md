@@ -17,7 +17,10 @@ All notable changes to **Argus** will be documented in this file.
 - Looks up newly added packages on PyPI and npm. Made-up names are blocked and brand-new packages get a warning.
 - `argus watch` follows every agent live. With `ARGUS_KAFKA_BOOTSTRAP` set, events also stream to Kafka, so you can watch every computer and connect your own tools.
 - 17 more checks: string-built SQL in any variable and in JavaScript, Go, Java and PHP, web input used as a path, address, command or template, guessable tokens, open CORS, switched-off server checks, database passwords in addresses, and more.
+- `argus hook claude-code` and `argus hook codex` check every claim in an agent's "done" message against the code, Git and recorded test runs. `argus truth` does it for any text, and the GitHub action for pull request descriptions.
+- `argus score` shows how often each agent tells the truth, and `--html` saves a report.
 ### Fixed
+- `get_security_guidance` often returned rules that had nothing to do with the task. It now understands everyday wording, and returns nothing when no rule fits.
 - The Kafka client reported success for events that were never delivered.
 - Unsafe code split over several lines was missed.
 - Stripe and Slack keys, login tokens and database passwords were not removed before text went to the AI reviewer.

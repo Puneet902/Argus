@@ -33,3 +33,15 @@ runs:
           exit 2
         fi
         "$RUNNER_TEMP/argus-venv/bin/python" -P -m argus check --base "$ARGUS_BASE" --format github
+    - name: Compare the description with the change
+      # Warnings only: the check above decides if the pull request passes.
+      if: ${{ !cancelled() && github.event.pull_request.body }}
+      shell: bash
+      env:
+        ARGUS_BASE: ${{ inputs.base }}
+        ARGUS_HOME: ${{ runner.temp }}/argus
+        ARGUS_TEXT: ${{ github.event.pull_request.body }}
+      run: |
+        if [ -n "$ARGUS_BASE" ]; then
+          printf '%s' "$ARGUS_TEXT" | "$RUNNER_TEMP/argus-venv/bin/python" -P -m argus truth --base "$ARGUS_BASE" --agent pull-request --format github
+        fi
