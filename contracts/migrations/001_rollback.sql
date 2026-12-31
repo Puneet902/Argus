@@ -1,0 +1,10 @@
+-- Argus Rollback Migration 001
+DROP INDEX IF EXISTS idx_rules_area;
+DROP INDEX IF EXISTS idx_claims_repo_active;
+DROP INDEX IF EXISTS idx_audit_repo_change;
+DROP TABLE IF EXISTS audit_log;
+DROP TABLE IF EXISTS checkpoints;
+DROP TABLE IF EXISTS findings;
+DROP TABLE IF EXISTS claims;
+DROP TABLE IF EXISTS lessons;
+DROP TABLE IF EXISTS rules;

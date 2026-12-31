@@ -1,0 +1,11 @@
+# Argus Decisions Log
+
+| ID | Date | Decision | Options Considered | Reason |
+| --- | --- | --- | --- | --- |
+| D-001 | 2026-12-31 | Use `uv` with Python 3.12 and `pyproject.toml` monorepo | Poetry, pip-tools, multi-repo | Fast dependency resolution, single lock/config, clean CI. |
+| D-002 | 2026-12-31 | Freeze all event & tool schemas in `contracts/` with Pydantic v2 (`extra="forbid"`) | Marshmallow, dataclasses, raw JSON Schema | Strict validation + automatic JSON Schema export for MCP tools. |
+| D-003 | 2026-12-31 | Include built-in local secret/pattern scanners alongside Semgrep/Gitleaks CLI adapters | CLI adapters only | Allows deterministic, zero-binary security testing in CI/local dev while preserving real CLI integration. |
+| D-004 | 2026-12-31 | Use deterministic hash-bag embedding fallback in tests/local hybrid search | Requiring GPU/API for tests | Enables fast, reproducible, offline retrieval testing while keeping the frozen `VectorStore` interface compatible with `pgvector`. |
+| D-005 | 2026-12-31 | Enforce strict quoting rule in verifier judge | Free-text LLM opinions | Any LLM finding whose `quoted_line` is not verbatim in the diff is automatically discarded, cutting hallucinations and false positives. |
+| D-006 | 2026-12-31 | Enforce module independence via AST import test (`tests/test_independence.py`) | Manual review | Guarantees no module imports another sibling module; only `contracts` and `testkit` are shared. |
+| D-007 | 2026-12-31 | Normalize all file paths before claim/conflict checks and reject `..` traversal | Raw string equality | Prevents path-trick bypasses across Windows/POSIX and mixed-case paths. |
