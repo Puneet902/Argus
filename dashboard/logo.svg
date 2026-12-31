@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Argus">
   <!-- The dog from the homepage, sitting for his ID photo. -->
   <clipPath id="photo"><rect width="256" height="256" rx="64"/></clipPath>
-  <g clip-path="url(#photo)">
-    <rect width="256" height="256" fill="#fff1d9"/>
-    <g transform="translate(171 156) scale(.86)">
-      <path d="M-2 0V200" stroke="#f58b3a" stroke-width="88"/>
-      <path d="M42 40V-62Q42 -122 -18 -122Q-52 -122 -70 -98Q-84 -82 -146 -76Q-176 -72 -175 -50Q-173 -30 -148 -29L-74 -26Q-46 -22 -46 10V40Z" fill="#f58b3a"/>
-      <path d="M-174 -53Q-172 -30 -148 -29L-74 -26Q-94 -52 -146 -52Q-166 -52 -174 -53Z" fill="#ffc98f"/>
-      <ellipse cx="-164" cy="-69" rx="22" ry="18" fill="#131016"/>
-      <path d="M4 -114C56 -126 90 -66 78 -10C70 26 28 30 12 -8C2 -34 -24 -84 4 -114Z" fill="#a5421b"/>
-      <circle cx="-42" cy="-82" r="18" fill="#fff"/><circle cx="-48" cy="-80" r="10.500" fill="#131016"/><circle cx="-51" cy="-84" r="3.500" fill="#fff"/>
-      <rect x="-54" y="22" width="104" height="24" rx="12" fill="#ff4b3e"/>
-      <circle cx="-26" cy="58" r="18" fill="#ffd145"/><circle cx="-26" cy="58" r="6" fill="#131016"/>
-    </g>
-  </g>
+  <g clip-path="url(#photo)"><rect width="256" height="256" fill="#fff"/>
+    <g transform="translate(168 158) scale(.8)"><path d="M-44 -8Q-52 50 -64 140H100Q76 20 44 -30Z" fill="#f58b3a"/><g class="part"><path d="M-46 4Q8 26 74 -2L80 22Q12 54 -49 28Z" fill="#ff4b3e"/><path d="M-49 28Q12 54 80 22L78.500 15Q12 46 -48.500 21Z" fill="#c92f25"/>
+    <circle cx="-12" cy="42" r="6.5" fill="none" stroke="#fff" stroke-width="4"/><g transform="translate(-12 60) rotate(-8)" fill="#fff"><rect x="-14" y="-6" width="28" height="12"/><circle cx="-15" cy="-6" r="7"/><circle cx="-15" cy="6" r="7"/><circle cx="15" cy="-6" r="7"/><circle cx="15" cy="6" r="7"/></g></g><g class="head part">
+    <g class="jaw"><path d="M-30 -34L-150 -38Q-168 -36 -160 -22Q-150 -8 -120 -8L-20 4Z" fill="#f2b06d"/></g>
+    <path d="M42 8V-62Q42 -122 -18 -122Q-52 -122 -70 -98Q-84 -82 -160 -74Q-190 -70 -188 -50Q-186 -32 -160 -31L-74 -28Q-46 -24 -42 8Z" fill="#f58b3a"/>
+    <path d="M-70 -98Q-52 -122 -18 -122Q0 -122 12 -116Q-24 -114 -44 -98Q-70 -78 -120 -72L-150 -73Q-84 -82 -70 -98Z" fill="#ffa861"/>
+    <path d="M-187 -53Q-184 -32 -160 -31L-74 -28Q-98 -52 -150 -52Q-176 -52 -187 -53Z" fill="#ffc98f"/>
+    <path d="M-184 -40Q-160 -26 -120 -31T-66 -40" fill="none" stroke="#a5421b" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M-199 -68Q-198 -83 -180 -82Q-163 -80 -164 -68Q-166 -54 -181 -53Q-197 -54 -199 -68Z" fill="#4a1c10"/><path d="M-192 -73Q-187 -78 -179 -76" fill="none" stroke="#c98a6d" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="-43" cy="-83" rx="14" ry="16" fill="#fff"/><circle cx="-47" cy="-81" r="10" fill="#131016"/><circle cx="-50.5" cy="-86" r="3.6" fill="#fff"/><circle cx="-44" cy="-76" r="1.7" fill="#fff"/>
+    <path d="M-60 -106Q-46 -114 -31 -107" fill="none" stroke="#a5421b" stroke-width="6" stroke-linecap="round"/>
+    <path d="M4 -112C52 -124 84 -66 74 -14C68 20 28 24 14 -8C4 -34 -22 -84 4 -112Z" fill="#a5421b"/><path d="M14 -104C46 -106 68 -58 62 -16" fill="none" stroke="#c05a2c" stroke-width="7" stroke-linecap="round"/></g></g></g>
 </svg>

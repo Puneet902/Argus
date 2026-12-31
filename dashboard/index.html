@@ -1,262 +1,83 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Argus: the guard dog for AI coding agents</title>
-  <meta name="description" content="Your AI agent says it’s done. Argus checks. He’s a free guard dog who sniffs what Claude Code, Codex and Cursor write and stops bad code before it reaches your project.">
-  <meta name="theme-color" content="#131016">
-  <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus: the guard dog for AI coding agents</title>
+<meta name="description" content="Your AI says it’s done. Argus compares that with your files, Git and tests, and stops unsafe code. Free, for Claude Code, Codex, Antigravity and Cursor.">
+<meta name="theme-color" content="#0c0b10">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <a href="#top" class="logo"><img src="logo.svg" alt="" width="46" height="46">Argus</a>
-    <nav aria-label="Main">
-      <a href="#work">What he does</a>
-      <a href="#chew">Saves tokens</a>
-      <a href="#price">Price</a>
-      <a href="https://github.com/Puneet902/Argus" target="_blank" rel="noreferrer">GitHub</a>
-    </nav>
-    <a href="#adopt" class="btn small">Adopt him</a>
-  </header>
+<nav class="nav" aria-label="Main"><a class="brand" href="#top"><img src="logo.svg" alt="" width="36" height="36">Argus</a><a href="#jobs">What he does</a><a href="#exam">Results</a><a href="#price">Price</a><a href="https://github.com/Puneet902/Argus">GitHub</a><a class="btn light" href="#install">Install</a></nav>
+<main id="top">
+<section class="hero wide">
+  <h1>Your AI says it’s done.<br>Argus checks.</h1>
+  <div class="lead"><p>Argus compares what your coding agent says with your files, Git and tests. It also stops unsafe code before it’s committed.</p>
+    <div class="acts"><a class="btn light" href="#install">Install for free</a><a class="btn ghost" href="https://github.com/Puneet902/Argus">View on GitHub</a></div></div>
+</section>
+<section class="show" aria-label="Argus at work">
+  <canvas id="rings" aria-hidden="true"></canvas>
+  <div class="guard" id="heroDog"></div>
+  <div class="app"><div class="tabs" id="tabs" role="tablist" aria-label="Examples"></div><div class="screen" id="screen" role="tabpanel" tabindex="0"></div></div>
+  
+</section>
+<div class="with wide"><p>Works with</p><ul><li>Claude Code</li><li>Codex</li><li>Antigravity</li><li>Cursor</li><li>VS Code</li></ul></div>
 
-  <main id="top">
-    <svg id="dog" aria-hidden="true"></svg>
+<section class="jobs" id="jobs">
+  <h2 class="wide">Four jobs, one dog</h2>
+  <article class="job"><div><h3>He plans with you</h3><p>Describe your idea in one sentence. He adds the security and tests you didn’t think of, and your agent builds from that.</p></div>
+    <div class="stage shells" style="--c:#7d5cf5"><div class="win"><i class="peek" data-peek="#ff9fc9"></i><i class="peek two" data-peek="#fff1d9"></i><p class="you">I want a website where my mom can sell her paintings.</p><div id="plan"><button type="button" class="btn dark" id="planGo">See what Argus adds</button></div></div></div></article>
+  <article class="job"><div><h3>He smells bad code</h3><p>Before each commit he looks for unsafe code, passwords and packages that don’t exist. Try it with your own code. It stays in your browser.</p></div>
+    <div class="stage leaves" style="--c:#ff5a48"><div class="win"><i class="peek dog" id="nose" data-peek="dog"></i><label class="hide" for="code">Code to check</label><textarea id="code" spellcheck="false" rows="4"></textarea><div class="foot"><button type="button" class="btn dark" id="sniff">Sniff it</button></div><div id="smell" aria-live="polite"></div></div></div></article>
+  <article class="job"><div><h3>He knows when they fib</h3><p>When your agent says it’s done, he compares every claim with your files, Git and real test runs. He doesn’t use AI for this, so nobody can talk him out of it.</p></div>
+    <div class="stage fans" style="--c:#f58b3a"><div class="win"><i class="peek" id="fibber" data-peek="#8ccbff"></i><div id="claims"></div></div></div></article>
+  <article class="job"><div><h3>He eats long logs</h3><p>Your agent pays for every line it reads. Argus keeps the errors and swallows the rest, so you spend fewer tokens.</p></div>
+    <div class="stage petals" style="--c:#f27db4"><div class="win"><i class="peek dog" id="mouth" data-peek="dog"></i><div class="log" id="logbox"></div><div class="foot"><b id="count"></b><button type="button" class="btn dark" id="eat"></button></div></div></div></article>
+</section>
 
-    <section class="hero">
-      <div class="pitch">
-        <h1>Your AI agents<br>need a guard dog</h1>
-        <p><strong>They say it’s done. Argus checks.</strong> He eats the bad code Claude Code, Codex and Cursor write, catches them when they fib, and cuts the tokens they burn. Free.</p>
-        <button type="button" class="btn orange" id="heroCopy">Copy the setup prompt</button>
-      </div>
-      <div class="feed">
-        <button type="button" class="btn red" data-feed="bad">Feed him bad code</button>
-        <button type="button" class="btn cream" data-feed="good">Send good code</button>
-      </div>
-      <div class="yard" id="yard">
-        <span class="on back" data-pal="cat" style="left:81%"></span>
-        <div id="woof" class="burst" aria-hidden="true"></div>
-        <div id="verdict" class="bubble" aria-hidden="true"></div>
-        <p id="heard" class="quiet" role="status"></p>
-      </div>
-    </section>
+<section class="exam wide" id="exam">
+  <h2>We tested him properly</h2><p class="sub">Google’s Gemini wrote 168 questions that he had never seen. We ran the test once, and he got 153 right.</p>
+  <div class="paper">
+    <div class="scores" id="scores" role="tablist" aria-label="Parts of the test" aria-orientation="vertical"></div>
+    <div class="answers" id="answers" role="tabpanel" tabindex="0"></div>
+  </div>
+  <p class="sub">He doesn’t catch everything, so keep reviewing your code. <a href="https://github.com/Puneet902/Argus/tree/main/benchmarks">Read every question</a></p>
+</section>
 
-    <section class="sec r" id="work">
-      <div class="mid">
-        <h2>Watch him work</h2>
-        <p>One robot, one job, four sniffs. Click through them.</p>
-      </div>
-      <div class="shift">
-        <div class="steps" id="shiftTabs" role="tablist" aria-label="What Argus does"></div>
-        <div class="desk" id="desk"></div>
-      </div>
-    </section>
+<section class="install wide" id="install">
+  <h2>One command sets him up</h2><p class="sub">Pick the agent you use, then paste this into the terminal in your project folder.</p>
+  <div class="setup fans" id="setup">
+    <div class="agents" id="agents" role="group" aria-label="Choose your agent"></div>
+    <div class="term">
+      <div class="bar"><div class="os" id="os" role="group" aria-label="Your computer"><button type="button" data-os="ps1">Windows</button><button type="button" data-os="sh">Mac or Linux</button></div><button type="button" class="btn" id="copy">Copy</button></div>
+      <code id="cmd"></code>
+      <div class="prints" id="prints"></div>
+      <p class="after"><a id="script" target="_blank" rel="noopener">Read the script</a> before you run it, if you like.</p>
+    </div>
+  </div>
+</section>
 
-    <section class="sec r" id="menu">
-      <div class="mid">
-        <h2>Today’s menu</h2>
-        <p>AI writes fast, and some of it is garbage. Open a tin, or paste your own code and let Argus sniff it.</p>
-      </div>
-      <div class="stage counter">
-        <div class="taste">
-          <div class="bowl">
-            <label for="bowl">Code</label>
-            <textarea id="bowl" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="20000" rows="6"></textarea>
-            <div class="serve"><button type="button" class="btn orange small" id="sniffIt">Sniff it</button><span>Checked right here on this page. Your code isn’t sent anywhere.</span></div>
-          </div>
-          <div class="bubble order" id="order" role="status"></div>
-        </div>
-        <div class="tins" id="tins"></div>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec l split" id="chew">
-      <div class="words">
-        <h2>He cuts your token bill</h2>
-        <p>Tests and builds print thousands of lines, and Claude Code or Codex reads them all. You pay for that, or hit your limit sooner. Argus swallows the noise and leaves every error on the plate.</p>
-        <dl class="savings">
-          <div><dt>96% less</dt><dd>to read from one real run of 402 tests</dd></div>
-          <div><dt>74% shorter</dt><dd>answers in our small test of six coding questions with gpt-oss-120b</dd></div>
-          <div><dt>1,600 tokens</dt><dd>is about what he costs per session</dd></div>
-        </dl>
-        <button type="button" class="btn orange" id="chewIt">Feed him the test log</button>
-      </div>
-      <div class="stage">
-        <p class="plate" role="status"><b id="chewCount"></b> <span id="chewNote"></span></p>
-        <pre class="log" id="chewLog"></pre>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec r" id="fights">
-      <div class="mid">
-        <h2>Then he breaks up fights</h2>
-        <p>Two agents want the same file. Argus gives it to the first one and sends the other to do something else.</p>
-        <button type="button" class="btn cream" id="whistle">Break it up</button>
-      </div>
-      <div class="stage tug" id="tug"></div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec l split flip" id="memory">
-      <div class="stage digging">
-        <div class="bubble idea" id="idea" role="status"></div>
-        <div class="yardwork"><div class="actor" id="dreamer"></div><div class="mounds" id="mounds"></div></div>
-      </div>
-      <div class="words">
-        <h2>He never forgets a mess</h2>
-        <p>Undo a change with <code>git revert</code> and Argus keeps the reason. Before an agent tries it again, he digs it up.</p>
-        <p class="say">Click a pile of dirt.</p>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec r" id="prints">
-      <div class="mid">
-        <h2>Everybody leaves prints</h2>
-        <p>Every step is written down and linked to the one before it. Change an old one and Argus can tell.</p>
-        <p class="say" id="printSay" role="status">Click a paw print to mess with it.</p>
-      </div>
-    </section>
-    <div class="lane paws" id="paws"></div>
-
-    <section class="sec l split" id="gate">
-      <div class="words">
-        <h2>Agent forgot to ask? Too bad.</h2>
-        <p>Run <code>argus hook</code> once, and every commit gets sniffed anyway. There’s a GitHub check for pull requests too.</p>
-        <button type="button" class="btn orange" id="commitIt">Fix it and run the tests</button>
-      </div>
-      <div class="stage carry">
-        <pre class="term" id="term" role="status"></pre>
-        <div class="movers" id="movers" aria-hidden="true"></div>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec r" id="tricks">
-      <div class="mid">
-        <h2>Eight tricks he knows</h2>
-        <p>Argus is an MCP server, the standard way to give a coding agent new tools. Yours gets these eight.</p>
-      </div>
-      <dl class="tags" id="tags"></dl>
-    </section>
-    <div class="lane"><span class="on" data-pal="bird" style="left:30%"></span><span class="on" data-pal="bird" style="left:38%"></span><span class="on" data-pal="nap" style="left:66%"></span></div>
-
-    <section class="sec l split" id="rules">
-      <div class="words">
-        <h2>He shows them the rules</h2>
-        <p>Your agent says what it’s about to build. Argus knows 120 security rules and hands over the few that matter.</p>
-        <button type="button" class="btn cream" id="nextRule">Next sign</button>
-      </div>
-      <div class="stage signs">
-        <div class="actor reader" id="reader"></div>
-        <div class="sign" id="sign" role="status"></div>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec r split flip" id="cheat">
-      <div class="stage caught" id="caught" role="status"></div>
-      <div class="words">
-        <h2>He knows when they fib</h2>
-        <p>“Done, and every test passes” is easy to say. Argus checks each claim against your code, Git and real test runs. If it isn’t true, he sends Claude Code or Codex back to fix it.</p>
-        <p>He keeps score too, so you see which agent you can trust.</p>
-        <button type="button" class="btn orange" id="sniffBot">Sniff this robot</button>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec l split" id="one-dog">
-      <div class="words pack">
-        <h2>One dog for all your agents</h2>
-        <p>Each agent only watches its own work. Argus watches all of them, so they share the same rules, the same reserved files and the same memory of what went wrong.</p>
-        <div class="trio" id="trio"></div>
-      </div>
-      <div class="asks">
-        <details name="ask" open><summary>Can’t I just tell my agent to be careful?</summary><p>You can, and one day it will forget. Once you run <code>argus hook</code>, Argus checks every commit whether the agent remembers or not.</p></details>
-        <details name="ask"><summary>Does my code leave my computer?</summary><p>Not with the built-in checks. He only asks PyPI or npm whether a newly added package exists. If you add a Groq key for the AI reviewer, Argus removes the passwords and keys he recognises, then sends the change to Groq.</p></details>
-        <details name="ask"><summary>Do shorter answers mean worse answers?</summary><p>They shouldn’t. We asked one AI model six coding questions both ways. The answers came out 74% shorter, and each still had the fix. Prefer the long version? Set <code>ARGUS_REPLIES=normal</code>.</p></details>
-        <details name="ask"><summary>Can my whole team share him?</summary><p>Yes. Run one Argus server and give every agent its own key. You can take a key away at any time. If you use Kafka, he can also stream what he sees to your own dashboards and alerts.</p></details>
-        <details name="ask"><summary>What does he cost?</summary><p>Nothing. He’s open source. The AI reviewer uses your own Groq key and stops for the month at a limit you set.</p></details>
-        <details name="ask"><summary>Will he catch everything?</summary><p>No. He knows common mistakes, and he’s one more pair of eyes. Keep reviewing your code.</p></details>
-      </div>
-    </section>
-    <div class="lane"></div>
-
-    <section class="sec r" id="price">
-      <div class="mid">
-        <h2>What he costs</h2>
-      </div>
-      <div class="kennel">
-        <div class="plan home">
-          <h3>House dog</h3>
-          <strong>Free</strong>
-          <p>For you and your own agents, for good. Every check on this page, the truth score and the token savings.</p>
-          <a class="btn dark" href="#adopt">Adopt him</a>
-        </div>
-        <div class="plan team">
-          <h3>Pack leader</h3>
-          <strong>$12 <small>per developer a month</small></strong>
-          <p>For companies that want to know what their AI agents are really doing. It isn’t on sale yet. Planned:</p>
-          <ul>
-            <li>One truth score for every agent, on every computer</li>
-            <li>A monthly report: lies caught, bad code blocked, tokens saved</li>
-            <li>We run the server, so you don’t have to</li>
-            <li>Alerts in Slack when something gets blocked</li>
-          </ul>
-          <a class="btn cream" href="https://github.com/Puneet902/Argus/issues/new?title=I%20want%20the%20team%20plan" target="_blank" rel="noreferrer">Tell us you want it</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="sec r" id="adopt">
-      <div class="mid">
-        <h2>Take him home</h2>
-        <p>He doesn’t shed. Who’s going to walk him?</p>
-      </div>
-      <div class="adoption">
-        <div class="id">
-          <strong>Argus</strong>
-          <dl>
-            <div><dt>Job</dt><dd>Guard dog</dd></div>
-            <div><dt>Eats</dt><dd>Bad code</dd></div>
-            <div><dt>Price</dt><dd>Free</dd></div>
-            <div><dt>Papers</dt><dd>MIT license</dd></div>
-          </dl>
-          <img src="logo.svg" alt="" width="300" height="300">
-        </div>
-        <div class="papers">
-          <div class="picks" id="picks" role="group" aria-label="Choose your coding agent"></div>
-          <ol id="steps"></ol>
-        </div>
-      </div>
-      <div class="small-print">
-        <p><strong>He stays home.</strong> The built-in checks run on your computer and need no account.</p>
-        <p><strong>He can phone a friend.</strong> Add your own Groq key and an AI reviewer reads changes too. That code is sent to Groq.</p>
-        <p><strong>He’s still a puppy.</strong> He knows common mistakes in Python, JavaScript and TypeScript, so keep reviewing your code.</p>
-      </div>
-    </section>
-
-    <footer>
-      <h2>What goes in<br>must come out</h2>
-      <p id="tally"></p>
-      <button type="button" class="btn cream" id="wag">Good boy</button>
-      <nav aria-label="Footer">
-        <a href="https://github.com/Puneet902/Argus" target="_blank" rel="noreferrer">GitHub</a>
-        <a href="https://github.com/Puneet902/Argus/blob/main/docs/architecture.md" target="_blank" rel="noreferrer">How it’s built</a>
-        <a href="https://github.com/Puneet902/Argus/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT license</a>
-      </nav>
-      <div class="rear"></div>
-    </footer>
-  </main>
-
-  <script src="rules.js"></script>
-  <script src="dog.js"></script>
-  <script src="app.js"></script>
+<section class="price wide" id="price">
+  <h2>Free for you. Paid for teams.</h2>
+  <div class="plans">
+    <div class="plan free"><div class="art" data-kennel="#3d78ff"></div><h3>For you</h3><p class="cost"><b>$0</b> forever</p>
+      <ul><li>Checks every commit</li><li>Checks what your agent tells you</li><li>Plans your idea with you</li><li>Shortens long logs</li><li>As many projects as you like</li></ul><a class="btn dark" href="#install">Install for free</a></div>
+    <div class="plan team"><div class="art" data-kennel="#7d5cf5" data-big></div><h3>For teams</h3><p class="cost"><b>$12</b> per developer a month</p>
+      <ul><li>Everything in the free plan</li><li>See which agent your whole company can trust</li><li>We run the server for you</li></ul><p class="soon">This isn’t on sale yet. If enough people ask, we’ll build it.</p><a class="btn light" href="https://github.com/Puneet902/Argus/issues/new?title=I%20want%20the%20team%20plan">Tell us you want it</a></div>
+  </div>
+</section>
+</main>
+<footer>
+  <h2>You sleep.<br>He doesn’t.</h2>
+  <div class="acts"><a class="btn light" href="#install">Install for free</a><button type="button" class="btn ghost" id="pet">Pet him</button></div>
+  <div class="night" id="night"></div>
+  <div class="feet"><div class="wide"><nav aria-label="On this page"><a href="#jobs">What he does</a><a href="#exam">Results</a><a href="#price">Price</a><a href="#install">Install</a></nav><nav aria-label="Project"><a href="https://github.com/Puneet902/Argus">GitHub</a><a href="https://github.com/Puneet902/Argus/issues">Report a problem</a><a href="https://github.com/Puneet902/Argus/blob/main/CONTRIBUTING.md">Help build him</a><a href="https://github.com/Puneet902/Argus/blob/main/CHANGELOG.md">What’s new</a></nav><p>Open source under the MIT license</p></div></div>
+</footer>
+<script src="rules.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

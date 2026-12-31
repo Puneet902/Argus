@@ -15,3 +15,7 @@ Every push to `main` updates the site.
 ```bash
 python -m http.server 8000 --directory dashboard
 ```
+
+## The installers
+
+`claude-code.ps1`, `claude-code.sh` and the others are what the command on the site downloads. Each one installs Argus and runs `argus setup` for that agent.

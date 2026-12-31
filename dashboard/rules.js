@@ -130,7 +130,7 @@ window.ARGUS_RULES = [
   },
   {
     "id": "USER-CODE",
-    "pattern": "(?<![\\w.])(?:exec|eval|execSync|spawn|Function)\\s*\\([^)]{0,80}?(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b)",
+    "pattern": "(?<![\\w.])(?:exec|eval|execSync|spawn|Function)\\s*\\([^)]{0,80}?(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b|\\breq\\.(?:GET|POST)\\b)",
     "flags": "",
     "severity": "critical",
     "message": "Text from a web request is run as code or a command.",
@@ -138,7 +138,7 @@ window.ARGUS_RULES = [
   },
   {
     "id": "USER-PATH",
-    "pattern": "(?<!\\w)(?:open|send_file|sendFile|readFile|readFileSync|createReadStream)\\((?![^\\n]{0,200}(?:secure_filename|basename|safe_join))[^)]{0,120}?(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b)",
+    "pattern": "(?<!\\w)(?:open|send_file|sendFile|readFile|readFileSync|createReadStream)\\((?![^\\n]{0,200}(?:secure_filename|basename|safe_join))[^)]{0,120}?(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b|\\breq\\.(?:GET|POST)\\b)",
     "flags": "",
     "severity": "high",
     "message": "A file path comes from a web request, so a visitor could read other files.",
@@ -146,7 +146,7 @@ window.ARGUS_RULES = [
   },
   {
     "id": "USER-URL",
-    "pattern": "(?:\\b(?:requests|httpx|axios)\\.(?:get|post|put|patch|head|delete)|\\burlopen|(?<![\\w.])fetch|\\baxios)\\(\\s*(?:url\\s*=\\s*)?(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b)",
+    "pattern": "(?:\\b(?:requests|httpx|axios)\\.(?:get|post|put|patch|head|delete)|\\burlopen|(?<![\\w.])fetch|\\baxios)\\(\\s*(?:url\\s*=\\s*)?(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b|\\breq\\.(?:GET|POST)\\b)",
     "flags": "",
     "severity": "high",
     "message": "The server opens an address from a web request; allow only addresses you trust.",
@@ -154,7 +154,7 @@ window.ARGUS_RULES = [
   },
   {
     "id": "USER-TEMPLATE",
-    "pattern": "\\brender_template_string\\(\\s*(?:[fF]['\\\"]|(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b))",
+    "pattern": "\\brender_template_string\\(\\s*(?:[fF]['\\\"]|(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b|\\breq\\.(?:GET|POST)\\b))",
     "flags": "",
     "severity": "critical",
     "message": "Text from a user becomes a template, which can run code on the server.",
@@ -162,7 +162,7 @@ window.ARGUS_RULES = [
   },
   {
     "id": "USER-REDIRECT",
-    "pattern": "\\bredirect\\(\\s*(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b)",
+    "pattern": "\\bredirect\\(\\s*(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b|\\breq\\.(?:GET|POST)\\b)",
     "flags": "",
     "severity": "medium",
     "message": "This sends visitors to an address taken from the request; check it first.",
@@ -170,7 +170,7 @@ window.ARGUS_RULES = [
   },
   {
     "id": "CORS-ANY",
-    "pattern": "origins?['\\\"]?\\s*[:=]\\s*\\[?\\s*['\\\"]\\*['\\\"].{0,200}?credentials['\\\"]?\\s*[:=]\\s*true|credentials['\\\"]?\\s*[:=]\\s*true.{0,200}?origins?['\\\"]?\\s*[:=]\\s*\\[?\\s*['\\\"]\\*",
+    "pattern": "origins?['\\\"]?\\s*[:=]\\s*\\[?\\s*['\\\"]\\*['\\\"].{0,200}?credentials['\\\"]?\\s*[:=]\\s*true|credentials['\\\"]?\\s*[:=]\\s*true.{0,200}?origins?['\\\"]?\\s*[:=]\\s*\\[?\\s*['\\\"]\\*|\\borigin\\s*:\\s*true\\b.{0,200}?credentials\\s*:\\s*true|\\bcredentials\\s*:\\s*true\\b.{0,200}?origin\\s*:\\s*true",
     "flags": "i",
     "severity": "high",
     "message": "Any website may call this with the visitor's login; list the sites you trust.",
@@ -249,6 +249,30 @@ window.ARGUS_RULES = [
     "kind": "code"
   },
   {
+    "id": "OPEN-COOKIE",
+    "pattern": "\\.(?:cookie|set_cookie)\\(\\s*(?:key\\s*=\\s*)?['\\\"](?:sid|sess\\w{0,30}|\\w{0,30}token|auth\\w{0,30}|jwt|connect\\.sid)['\\\"](?!.{0,400}\\bhttp_?only['\\\"]?\\s*[:=]\\s*true)",
+    "flags": "i",
+    "severity": "medium",
+    "message": "Scripts on the page can read this login cookie; set HttpOnly and Secure.",
+    "kind": "code"
+  },
+  {
+    "id": "NOSQL-USER",
+    "pattern": "\\.(?:find|findOne|findOneAnd\\w+|updateOne|updateMany|deleteOne|deleteMany)\\(\\s*\\{(?!\\s*where\\b)[^{}]{0,200}?(?::\\s*|\\.\\.\\.)(?:\\brequest\\.(?:args|form|values|json|GET|POST|params|query_params|get_json\\()|\\breq(?:uest)?\\.(?:query|params|body)\\b|\\breq\\.(?:GET|POST)\\b)",
+    "flags": "",
+    "severity": "medium",
+    "message": "A visitor could send a query object here instead of text; turn it into a string first.",
+    "kind": "code"
+  },
+  {
+    "id": "TIMING",
+    "pattern": "(?:\\bhexdigest\\(\\)|\\b\\w{0,40}(?:digest|signature|hmac|api_?key))\\s{0,4}[!=]={1,2}\\s{0,4}(?!(?:None|null|undefined|true|false|True|False)\\b)[a-z][\\w.]{0,60}(?![\\w.(])|\\b[a-z][\\w.]{0,60}\\s{0,4}[!=]={1,2}\\s*(?:\\w{0,40}(?:hexdigest\\(\\)|_signature|_digest|_hmac)\\b)",
+    "flags": "",
+    "severity": "medium",
+    "message": "Comparing secrets this way leaks timing; use hmac.compare_digest or timingSafeEqual.",
+    "kind": "code"
+  },
+  {
     "id": "SECRET-AWS",
     "pattern": "AKIA[0-9A-Z]{16}",
     "flags": "",
@@ -306,10 +330,18 @@ window.ARGUS_RULES = [
   },
   {
     "id": "SECRET-PASSWORD",
-    "pattern": "(?:password|passwd|secret(?:_?key)?|api_?key|auth_?token|access_?token)['\\\"]?\\s*(?::\\s*str\\s*)?[:=]\\s*(['\\\"])(?![^'\\\"]*(?:your|example|placeholder|changeme|change-me|redacted|dummy|\\$\\{|\\{\\{|<|\\*\\*\\*|\\s))(?=[^'\\\"]*[0-9!@#$%^&*])[^'\\\"]{8,}\\1",
+    "pattern": "(?:password|passwd|secret(?:_?key)?|api_?key|auth_?token|access_?token|sign(?:ing)?_?key|encryption_?key|jwt_?key)['\\\"]?\\s*(?::\\s*str\\s*)?[:=]\\s*(['\\\"])(?![^'\\\"]*(?:your|example|placeholder|changeme|change-me|redacted|dummy|\\$\\{|\\{\\{|<|\\*\\*\\*|\\s))(?=[^'\\\"]*[0-9!@#$%^&*])[^'\\\"]{8,}\\1",
     "flags": "i",
     "severity": "critical",
     "message": "Password or key written directly in the code.",
+    "kind": "secret"
+  },
+  {
+    "id": "SECRET-DEFAULT",
+    "pattern": "(?:\\benviron\\.get|\\bgetenv)\\(\\s*['\\\"]\\w{0,40}(?:SECRET|PASSWORD|TOKEN|_KEY)\\w{0,40}['\\\"]\\s*,\\s*['\\\"][^'\\\"]{6,}['\\\"]|\\bprocess\\.env\\.\\w{0,40}(?:SECRET|PASSWORD|TOKEN|_KEY)\\w{0,40}\\s*(?:\\|\\||\\?\\?)\\s*['\\\"][^'\\\"]{6,}['\\\"]",
+    "flags": "",
+    "severity": "medium",
+    "message": "If this setting is missing, a secret everyone can read is used; stop with an error instead.",
     "kind": "secret"
   },
   {

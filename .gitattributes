@@ -1,0 +1,3 @@
+# The installers are downloaded and run as they are.
+*.sh text eol=lf
+*.ps1 text eol=lf
