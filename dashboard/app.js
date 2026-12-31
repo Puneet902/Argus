@@ -288,3 +288,35 @@ document.getElementById("resetBtn").addEventListener("click", () => renderChain(
 renderStep(0);
 renderEditor();
 renderChain(false);
+
+// 3D perspective tilt on bone stone card
+const stoneCard = document.querySelector(".stone-card");
+const stoneFrame = document.querySelector(".stone-frame");
+if (stoneCard && stoneFrame) {
+  stoneFrame.addEventListener("mousemove", (e) => {
+    const r = stoneFrame.getBoundingClientRect();
+    const rx = ((e.clientY - r.top) / r.height - 0.5) * -10;
+    const ry = ((e.clientX - r.left) / r.width - 0.5) * 12;
+    stoneCard.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  });
+  stoneFrame.addEventListener("mouseleave", () => {
+    stoneCard.style.transform = "rotateX(0deg) rotateY(0deg)";
+  });
+}
+
+// Crisp scroll-reveal animations
+const observer = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in");
+        observer.unobserve(entry.target);
+      }
+    });
+  },
+  { threshold: 0.12 }
+);
+document.querySelectorAll(".section, .lime-banner").forEach((el) => {
+  el.classList.add("reveal");
+  observer.observe(el);
+});
