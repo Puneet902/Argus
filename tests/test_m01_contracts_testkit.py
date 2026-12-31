@@ -59,9 +59,9 @@ def test_event_schema_valid_and_invalid() -> None:
         validate_event_dict(bad_missing)
 
 
-def test_all_seven_tool_schemas_export() -> None:
+def test_all_tool_schemas_export() -> None:
     exported = export_tool_json_schemas()
-    assert len(TOOL_SCHEMAS) == 8
+    assert len(TOOL_SCHEMAS) == 9
     assert set(exported.keys()) == {
         "get_security_guidance",
         "check_conflicts",
@@ -71,6 +71,7 @@ def test_all_seven_tool_schemas_export() -> None:
         "report_outcome",
         "get_audit_trail",
         "optimize_context",
+        "plan_project",
     }
     for name, spec in exported.items():
         assert "properties" in spec["input"], name

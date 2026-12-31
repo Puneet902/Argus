@@ -36,7 +36,7 @@ Print the settings, using your own name (`claude-code`, `codex`, `cursor`, `vsco
 .venv/Scripts/argus.exe connect claude-code   # macOS/Linux: .venv/bin/argus connect claude-code
 ```
 
-Add them to your MCP file **in the user's project** (`.mcp.json` for Claude Code, `.cursor/mcp.json`, `.vscode/mcp.json`). For Codex it is `~/.codex/config.toml`. Keep any servers already there. The settings start `python -m argus serve`; `python -m gateway` starts the same server.
+Add them to your MCP file **in the user's project** (`.mcp.json` for Claude Code, `.cursor/mcp.json`, `.vscode/mcp.json`). For Codex it is `~/.codex/config.toml`. Keep any servers already there. Save the file as UTF-8 without a byte order mark: in Windows PowerShell 5.1, `>` and `Out-File` add one, and Antigravity then loads no tools at all. The settings start `python -m argus serve`; `python -m gateway` starts the same server.
 
 The server must start in the user's project folder, because that is how it knows which repository it is in.
 
@@ -44,9 +44,11 @@ The server must start in the user's project folder, because that is how it knows
 
 In the user's project, run `argus hook` with the full path to the program from step 1. If the project already has a pre-commit hook, Argus leaves it alone and prints the line to add.
 
-If you are Claude Code or Codex, also run `argus hook claude-code` or `argus hook codex` there. When you say you're done, Argus then compares your message with the code, Git and recorded test runs. It writes to `.claude/settings.local.json` or `.codex/hooks.json`, which must stay out of Git. Ask the user first, because it changes their agent's settings.
+If you are Claude Code, Codex or Antigravity, also run `argus hook claude-code`, `argus hook codex` or `argus hook antigravity` there. When you say you're done, Argus then compares your message with the code, Git and recorded test runs. It writes to `.claude/settings.local.json`, `.codex/hooks.json` or `.agents/hooks.json`, which must stay out of Git. Ask the user first, because it changes their agent's settings.
 
 ## 6. Use the tools
+
+When the user describes an idea or a big feature, call `plan_project` first. Before a project goes live, run `argus audit`.
 
 1. Before writing code: `get_security_guidance` and `search_lessons`.
 2. Before editing files: `claim_work`. If `released` is true, somebody else has the file. Do something else or ask the user.

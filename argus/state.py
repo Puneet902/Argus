@@ -165,7 +165,9 @@ class SharedState(EventBus, AuditStore):
 
     def _insert(self, row: tuple[Any, ...]) -> None:
         marks = ", ".join("?" * len(row))
-        self._db.execute(f"INSERT INTO history ({_COLUMNS}, topic) VALUES ({marks})", row)
+        # Only our own column names and question marks go in here, never a value.
+        sql = f"INSERT INTO history ({_COLUMNS}, topic) VALUES ({marks})"  # argus: allow SQL-BUILT
+        self._db.execute(sql, row)
 
     def consume(self, topic: str, *, limit: int = 100) -> list[ArgusEvent]:
         rows = self._select("WHERE topic = ? ORDER BY idx LIMIT ?", (topic, limit))
@@ -302,7 +304,9 @@ class SharedState(EventBus, AuditStore):
 
     def _select(self, clause: str, args: tuple[Any, ...]) -> list[AuditRecord]:
         with self._lock:
-            rows = self._db.execute(f"SELECT {_COLUMNS} FROM history {clause}", args).fetchall()
+            # `clause` is always written in this file, never by a caller outside it.
+            query = f"SELECT {_COLUMNS} FROM history {clause}"
+            rows = self._db.execute(query, args).fetchall()
         return [
             AuditRecord(
                 index=r[0],

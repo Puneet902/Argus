@@ -15,7 +15,7 @@
 | 10 | Hardening | Done | 52-payload prompt injection library, secret redaction across events, token rotation/revocation, rate limits, CI workflow |
 | 11 | Evaluation & demo | In progress | AI evals included in `pytest` (`-m eval`); full live-LLM benchmark ready when API keys are supplied |
 | 12 | Website | Done | Static site in `dashboard/` |
-| 13 | Assembled program | Done | `argus` package: real handlers for all 8 tools, shared SQLite history, commit hook, GitHub check, lessons from reverts |
+| 13 | Assembled program | Done | `argus` package: real handlers for all 9 tools, shared SQLite history, commit hook, GitHub check, lessons from reverts |
 | 14 | Robustness and teams | Done | Hostile input, damaged files, dead providers, shared AI budget, team server over HTTP |
 
 ## Verification

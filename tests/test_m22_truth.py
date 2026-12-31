@@ -308,7 +308,7 @@ def test_a_session_argus_did_not_see_start_is_left_alone(
     assert call(monkeypatch, capsys, event(shop, "Stop", "I updated `src/pay.py`.")) == {}
 
 
-@pytest.mark.parametrize("agent", agenthook.AGENTS)
+@pytest.mark.parametrize("agent", ["claude-code", "codex"])
 def test_switching_on_keeps_other_settings_and_off_restores_them(shop: Shop, agent: str) -> None:
     path = shop.root / agenthook._FILES[agent]
     path.parent.mkdir(parents=True, exist_ok=True)

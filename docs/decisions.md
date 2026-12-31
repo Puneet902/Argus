@@ -16,3 +16,5 @@
 | D-012 | 2026-12-31 | Tie test results to a Git tree id of all files, and warn instead of block | Trusting the agent's word, running the tests on every commit | Exact, quick, and never stops someone from saving unfinished work |
 | D-013 | 2026-12-31 | Check an agent's claims with fixed patterns against a fingerprint from the session's start | Asking an AI model to judge, reading the agent's transcript | No token cost, same answer every time, and works for Claude Code, Codex and pull requests alike |
 | D-014 | 2026-12-31 | Map everyday wording to rule topics, and let shared words outrank hashed vectors | Tuning the vector weights, requiring an AI key | Hashed vectors are mostly chance for short questions, and this works offline |
+| D-015 | 2026-12-31 | Benchmark with questions from another AI, and run the final set once | Questions written by us | We also wrote the checks, so our own questions would be too easy |
+| D-016 | 2026-12-31 | Plan from a fixed list of nine areas, and let the agent do the design | An AI planner of our own | The agent already designs well. What it leaves out is security and tests |

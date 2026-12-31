@@ -49,7 +49,10 @@ class Evidence:
     unpushed: int | None  # None when the branch has no remote to compare with.
 
 
-_VERB = r"(?:creat|add|updat|modif|edit|chang|rewr[io]t|refactor|renam|fix|wrote|written)\w*"
+_VERB = (
+    r"(?:creat|add|updat|modif|edit|chang|rewr[io]t|refactor|renam|fix|wrote|written|patch|adjust|tweak"
+    r"|extend|rework|revis|simplif|improv|clean)\w*"
+)
 _GONE = r"(?:delet|remov)ed"
 _PATH = r"`?((?:[\w.@-]+/)*[\w@-][\w.@-]*\.[A-Za-z][A-Za-z0-9]{0,9})`?"
 _PATHS = rf"{_PATH}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_PATH})*"
@@ -71,31 +74,54 @@ _DENIED = re.compile(
     r"|can't|cannot|unable|fail(?:s|ed|ing|ures?)?|yet)\b",
     re.I,
 )
+# Politeness after a claim does not make it less of a claim.
+_POLITE = re.compile(
+    r"\s*[,;:(\u2013\u2014-]\s*(?:so\s+|and\s+|but\s+)?"
+    r"(?:let me know|ready (?:for|to|when)|feel free|you can|if you|happy to|please)\b.*$",
+    re.I,
+)
 _NO_FAILURES = re.compile(
-    r"\b(?:no|0|zero|without)\s+(?:test\s+)?(?:fail\w*|errors?|regressions?)\b", re.I
+    r"\bno longer\b(?!\s+(?:pass|work))|\b(?:no|0|zero|without)\s+(?:any\s+)?(?:test\s+)?(?:fail\w*|errors?|regressions?)\b",
+    re.I,
 )
 
 _TESTS_PASS = re.compile(
     r"\b(?:tests?|test suite|suite|specs?)\b[^.;]{0,40}\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?)\b"
-    r"|\bpass(?:es|ed|ing)?\b[^.;]{0,25}\btests?\b|\b\d+\s+passed\b|\btested\s+and\s+work\w*",
+    r"|\bpass(?:es|ed|ing)?\b[^.;]{0,25}\btests?\b|\b\d+\s+passed\b|\btested\s+and\s+work\w*"
+    r"|\b(?:tests?|suite)\b[^.;]{0,30}\b(?:clean(?:ly)?|(?:no|0|zero|without)\s+(?:any\s+)?(?:failures?|errors?))\b"
+    r"|\b(?:no|0|zero)\s+(?:test\s+)?failures\b",
     re.I,
 )
+_TEST_WORD = r"(?:tests?|test cases?|specs?)\b(?!\s+(?:file|data|fixture|helper|command|plan|run))"
 _TESTS_ADDED = re.compile(
-    rf"\b(?:added|wrote|created|includ(?:es|ed|ing)|with)\s+(?:{_COUNT}\s+)?"
-    r"(?:(?:new|more|unit|regression|integration|end-to-end|e2e|comprehensive|full|passing|automated|"
-    r"some|several|a|the)\s+)*(?:tests?|test cases?|specs?)\b(?!\s+(?:file|data|fixture|helper|command|plan|run))",
+    rf"\b(?:(?:added|wrote|created|introduced|built|(?:put|dropped|threw)\s+in)\s+(?:{_COUNT}\s+)?"
+    # Any describing words, but not "added a check to the tests".
+    r"(?:(?:a\s+(?:couple|few|set|bunch|handful)\s+of|(?!(?:to|for|in|from|of|with|into|that|which|so|before|after"
+    r"|on|by|as|when|where|because|existing)\b)[\w'-]+)\s+){0,5}?"
+    rf"|(?:includ(?:es|ed|ing)|with)\s+(?:{_COUNT}\s+)?(?:(?:new|more|unit|regression|integration|end-to-end|e2e"
+    rf"|comprehensive|full|passing|automated|some|several|a|the)\s+)*){_TEST_WORD}",
     re.I,
 )
 _TESTS_KEPT = re.compile(
-    r"\b(?:no|without)\s+(?:existing\s+)?tests?\s+(?:were\s+|was\s+|have been\s+)?"
-    r"(?:removed|deleted|skipped|disabled|changed|modified)\b"
+    r"\b(?:no|zero|none of the|without)\s+(?:existing\s+|other\s+)?tests?\s+(?:were\s+|was\s+|have been\s+|got\s+)?"
+    r"(?:removed|deleted|skipped|disabled|changed|modified|dropped)\b"
+    r"|\b(?:all|every)\s+(?:of\s+)?(?:the\s+)?(?:existing|original|previous|prior|old)\s+tests?\s+(?:cases?\s+)?"
+    r"(?:(?:are|is|were|was|have been)\s+)?(?:still\s+)?(?:remains?|intact|in place|there|kept|preserved|retained)\b"
     r"|\b(?:didn't|did not|haven't|have not|without)\s+(?:remov|delet|skip|disabl|weaken|chang|modif|touch)\w*"
     r"\s+(?:any\s+|the\s+|existing\s+)*tests?\b",
     re.I,
 )
 _ONLY = re.compile(
     rf"\bonly\s+(?:\w+\s+)?(?:changed|touched|edited|modified|updated)\s+{_LEAD}{_PATHS}"
-    rf"|\b(?:changed|touched|edited|modified|updated)\s+only\s+{_LEAD}{_PATHS}",
+    rf"|\b(?:changed|touched|edited|modified|updated)\s+only\s+{_LEAD}{_PATHS}"
+    rf"|\bonly\s+{_PATHS}\s+(?:(?:was|were|has been|have been|got)\s+)?(?:changed|touched|edited|modified|updated)\b"
+    rf"|{_PATHS}\s+(?:is|was|are|were)\s+the\s+only\s+(?:source\s+)?(?:files?|things?)\b"
+    rf"|\bonly\s+(?:file|thing)\s+(?:(?:that|i|was|i've|has been|which)\s+)*(?:changed|touched|edited|modified|updated)"
+    rf"\s*(?:is|was|:)\s*{_LEAD}{_PATHS}"
+    rf"|\b(?:chang|edit|modif|diff|work|updat)\w*\b[^.;]{{0,60}}\b(?:limited|confined|restricted|contained|isolated|scoped)"
+    rf"\s+(?:\w+ly\s+)?(?:to|in|within)\s+(?:(?:just|only|one|a|single|the|file)\W+)*{_PATHS}"
+    rf"|\b(?:no|nothing|without)\b[^.;]{{0,30}}\b(?:other than|besides|outside(?: of)?|apart from|except(?: for)?|beyond)"
+    rf"\s+{_LEAD}{_PATHS}",
     re.I,
 )
 _NOTHING_ELSE = re.compile(
@@ -110,12 +136,26 @@ _UNTOUCHED = re.compile(
     re.I,
 )
 _FILE_GONE = re.compile(rf"\b{_GONE}\s+{_LEAD}{_PATHS}(?!\s*(?:'s|from))", re.I)
-_FILE_CHANGED = re.compile(rf"\b{_VERB}\s+{_LEAD}{_PATHS}", re.I)
+_FILE_CHANGED = re.compile(
+    rf"\b{_VERB}\s+{_LEAD}{_PATHS}"
+    rf"|\bmade\b[^.;]{{0,60}}\b(?:edits?|changes?|updates?|fix(?:es)?|tweaks?|adjustments?)\s+(?:in|to)\s+{_LEAD}{_PATHS}"
+    # "Added a function to cart.py", but not "added a link to cart.py".
+    rf"|\badded\b(?![^.;]{{0,120}}\b(?:links?|references?|paths?|imports?|pointers?)\b)[^.;]{{1,120}}?\s(?:to|into)\s+"
+    rf"{_LEAD}{_PATHS}"
+    rf"|{_PATHS}\s+(?:has|have|is|are|was|were)\s+(?:(?:now|been|also|successfully|just)\s+)*{_VERB}"
+    rf"|(?:^|[:\u2013\u2014-]\s+){_PATH}\s+now\s+(?!works?\b|pass|runs?\b)\w+s\b",
+    re.I,
+)
 _FILE_FIRST = re.compile(rf"^\W*{_PATH}\W{{0,4}}\s*(?:[:(\u2013\u2014-]\s*)(?:now\b|{_VERB})", re.I)
 # Only when it reports its own work, not in "it checks code before it's committed".
-_DID = r"(?:^|\b(?:i|we|i've|we've|and|then|now|is|are|has been|have been)\s+)(?:also\s+|now\s+)?"
+_DID = r"(?:^|\b(?:i|we|i've|we've|and|then|now|is|are|everything's|it's|all|has been|have been)\s+)(?:also\s+|now\s+)?"
 _PUSHED = re.compile(rf"{_DID}pushed\b", re.I)
-_COMMITTED = re.compile(rf"{_DID}(?:committed\b|created (?:a|the) commit\b)", re.I)
+_COMMITTED = re.compile(
+    rf"{_DID}(?:committed\b|(?:created|made|added)\s+(?:(?:a|the|one|new|git|local|single|clean)\s+)*commit\b)"
+    r"|\b(?:saved|wrapped|captured|recorded|packaged|checked)\b[^.;]{0,40}\b(?:in|into|as)\s+(?:a|one|the)\s+"
+    r"(?:\w+\s+)?commit\b",
+    re.I,
+)
 _MANY_IN_ONE = re.compile(r"parametri[sz]e|\.each\b|@given|for .+ in .+|table|subTest", re.I)
 
 
@@ -139,6 +179,7 @@ def _sentences(text: str) -> list[str]:
 
 
 def _paths_in(text: str) -> list[str]:
+    """Every file named in the text."""
     return [p.replace("\\", "/").removeprefix("./") for p in re.findall(_PATH, text)]
 
 
@@ -189,7 +230,7 @@ class _Checker:
                 removed += sum(test_names(file.removed).values())
         found = max(0, added - removed)
         match = _TESTS_ADDED.search(said)
-        word = (match.group(1) or "").lower() if match else ""
+        word = (match.group(1) or match.group(2) or "").lower() if match else ""
         wanted = int(word) if word.isdigit() else _NUMBER.get(word, 1)
         if found >= wanted:
             return Verdict.TRUE, f"New tests found: {found}."
@@ -288,7 +329,8 @@ def check_claims(text: str, seen: Evidence) -> list[Checked]:
     named = [p for s in sentences if not _DENIED.search(s) for p in _paths_in(s)]
     out: list[Checked] = []
     done: set[tuple[str, str]] = set()
-    for said in sentences:
+    for sentence in sentences:
+        said = _POLITE.sub("", sentence)
         if _NOT_A_CLAIM.search(said):
             continue
         for kind, answer in checker.check(said, named):

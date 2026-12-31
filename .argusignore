@@ -1,0 +1,7 @@
+# Full of bad code on purpose: rules, examples and test questions.
+benchmarks/data/
+knowledge/rule_bank.py
+scanners/static_scanners.py
+testkit/
+dashboard/rules.js
+dashboard/site.js

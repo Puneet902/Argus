@@ -1,4 +1,4 @@
-"""Frozen input and output schemas for all seven Argus MCP tools."""
+"""Frozen input and output schemas for every Argus MCP tools."""
 
 from __future__ import annotations
 
@@ -170,6 +170,21 @@ class OptimizeContextOutput(ToolSchema):
     event_id: str
 
 
+# 9. plan_project
+class PlanProjectInput(ToolSchema):
+    idea: str = Field(..., min_length=3, max_length=4000)
+    repo: str = Field(..., min_length=1, max_length=200)
+
+
+class PlanProjectOutput(ToolSchema):
+    questions: list[str]
+    build: list[str]
+    tests: list[str]
+    before_launch: list[str]
+    summary: str
+    event_id: str
+
+
 TOOL_SCHEMAS: dict[str, tuple[type[ToolSchema], type[ToolSchema]]] = {
     "get_security_guidance": (GetSecurityGuidanceInput, GetSecurityGuidanceOutput),
     "check_conflicts": (CheckConflictsInput, CheckConflictsOutput),
@@ -179,11 +194,12 @@ TOOL_SCHEMAS: dict[str, tuple[type[ToolSchema], type[ToolSchema]]] = {
     "report_outcome": (ReportOutcomeInput, ReportOutcomeOutput),
     "get_audit_trail": (GetAuditTrailInput, GetAuditTrailOutput),
     "optimize_context": (OptimizeContextInput, OptimizeContextOutput),
+    "plan_project": (PlanProjectInput, PlanProjectOutput),
 }
 
 
 def export_tool_json_schemas() -> dict[str, dict[str, Any]]:
-    """Return MCP-compatible JSON schemas for all seven tools."""
+    """Return MCP-compatible JSON schemas for every tool."""
     return {
         name: {
             "input": inp.model_json_schema(),

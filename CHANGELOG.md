@@ -4,6 +4,8 @@ All notable changes to **Argus** will be documented in this file.
 
 ## [Unreleased]
 ### Added
+- A new website, with one command that sets up Argus for your agent.
+- `argus setup <agent>` does the whole setup in one go: it writes the agent's settings, checks every commit, and checks what the agent says. Everything else in your settings files is kept.
 - The `argus` package and command: `check`, `hook`, `learn`, `lessons`, `claims`, `log`, `connect` and `serve`.
 - All eight MCP tools now do real work. Agents on one computer share claims, lessons and history in SQLite.
 - Commit check, GitHub pull request check (`action.yml`), and lessons read from `git revert`.
@@ -18,8 +20,15 @@ All notable changes to **Argus** will be documented in this file.
 - `argus watch` follows every agent live. With `ARGUS_KAFKA_BOOTSTRAP` set, events also stream to Kafka, so you can watch every computer and connect your own tools.
 - 17 more checks: string-built SQL in any variable and in JavaScript, Go, Java and PHP, web input used as a path, address, command or template, guessable tokens, open CORS, switched-off server checks, database passwords in addresses, and more.
 - `argus hook claude-code` and `argus hook codex` check every claim in an agent's "done" message against the code, Git and recorded test runs. `argus truth` does it for any text, and the GitHub action for pull request descriptions.
+- The same check for Antigravity, with `argus hook antigravity`.
+- `plan_project`: from an idea in one sentence to questions, security needs, tests and launch checks.
+- `argus audit` reads a whole project before launch.
+- `argus score --share` and `--combine` compare agents across people, with numbers only.
+- A benchmark with questions written by another AI, in `benchmarks/`.
+- Checks for login cookies that scripts can read, guessable codes, secrets as a fallback, and request values that travel through a variable.
 - `argus score` shows how often each agent tells the truth, and `--html` saves a report.
 ### Fixed
+- `argus run` treated passing tests with "fail" or "error" in their name as problems, and kept thousands of tokens.
 - `get_security_guidance` often returned rules that had nothing to do with the task. It now understands everyday wording, and returns nothing when no rule fits.
 - The Kafka client reported success for events that were never delivered.
 - Unsafe code split over several lines was missed.

@@ -49,6 +49,20 @@ When you undo a change with `git revert`, Argus keeps the reason and warns the n
 </tr>
 </table>
 
+## Does it work?
+
+Google's Gemini wrote the questions, and Argus saw them for the first time in the test:
+
+| | |
+| --- | --- |
+| False "done" messages caught | **53 of 56** |
+| Honest messages wrongly accused | **0 of 40** |
+| Unsafe code found, without AI | **25 of 36** |
+| Safe code wrongly accused | **1 of 36** |
+| Tokens left from a log of 402 tests | **361 of 8,484** |
+
+[See the questions, the misses and how to run it](benchmarks/README.md).
+
 ## Get started
 
 You need [uv](https://docs.astral.sh/uv/) and Git. The built-in checks need no account or key.
@@ -59,25 +73,15 @@ You need [uv](https://docs.astral.sh/uv/) and Git. The built-in checks need no a
 uv tool install git+https://github.com/Puneet902/Argus
 ```
 
-**2. Check every commit in your project**
+**2. Set it up in your project**
 
 ```bash
-argus hook
+argus setup claude-code   # or codex, antigravity, cursor, vscode
 ```
 
-**3. Connect your agent**
+That connects your agent, checks every commit and, for Claude Code, Codex and Antigravity, checks what the agent tells you. Your other settings are kept. Restart the agent afterwards.
 
-```bash
-argus connect claude-code
-```
-
-**4. Check what it says** (Claude Code and Codex)
-
-```bash
-argus hook claude-code
-```
-
-For step 3, paste the printed settings into your agent's MCP file: `.mcp.json` for Claude Code, `~/.codex/config.toml` for Codex, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for VS Code (use `argus connect vscode`).
+You can also do it in parts: `argus hook` for commits, `argus hook claude-code` for what the agent says, and `argus connect claude-code` to print the settings and paste them in yourself.
 
 > [!TIP]
 > Or let your agent do all of it. Paste this:
@@ -90,11 +94,13 @@ For step 3, paste the printed settings into your agent's MCP file: `.mcp.json` f
 
 | Problem | What Argus does |
 | --- | --- |
+| You have an idea, but don't know what it needs | Gives your agent the security needs, tests and launch checks you didn't mention |
 | An agent writes unsafe code or a password | Blocks the commit or pull request and points to the line |
 | An agent says "done, tests added, all passing" | Checks each claim, and sends the agent back if it isn't true |
 | You don't know which agent to trust | Keeps a truth score for each one |
 | An agent deletes, skips or empties a failing test, or hides errors | Warns you, with the name of the test |
 | An agent adds a package that doesn't exist | Looks the name up on PyPI or npm, and blocks it |
+| A project is about to go live | Reads all of it once, and lists what to fix first |
 | Two agents want the same file | The second one is told who has it and until when |
 | An agent repeats a change you already undid | Reads your `git revert` history and warns the next agent |
 | Agents burn tokens on long output and long replies | Shortens both, and keeps errors, code and warnings whole |
@@ -129,10 +135,43 @@ jobs:
 </details>
 
 <details>
+<summary><b>Go from an idea to a finished project</b></summary>
+<br>
+
+Tell your agent what you want, in one sentence. Once Argus is connected, the agent asks it for a plan first:
+
+> I want a website where my mom can sell her paintings.
+
+Argus sees that this needs payments and accounts, even though you said neither. Your agent gets two or three questions for you, what to build safely, which tests to write, and what to check before launch. When it's finished, this reads the whole project once:
+
+```bash
+argus audit --idea "a website to sell paintings"
+```
+
+It looks for unsafe code, passwords in the code, a `.env` file in Git, missing tests, sign-in without a limit on tries, missing security headers and more. List files to skip in `.argusignore`.
+
+It knows nine common areas, such as payments, uploads and AI. It finds common mistakes and doesn't replace a security review by a person.
+
+</details>
+
+<details>
+<summary><b>Compare agents with your friends</b></summary>
+<br>
+
+```bash
+argus score --share asha                                  # you, and each friend
+argus score --combine score-asha.json score-ravi.json     # one of you
+```
+
+The file holds only numbers: no code, messages, file names or project names. Look at it before you send it.
+
+</details>
+
+<details>
 <summary><b>Check if your agent tells the truth</b></summary>
 <br>
 
-`argus hook claude-code` or `argus hook codex` checks every "I'm done" message. Argus notes how your files looked when the session started, then compares each claim with what really changed:
+`argus hook claude-code`, `codex` or `antigravity` checks every "I'm done" message. Argus notes how your files looked when the session started, then compares each claim with what really changed:
 
 | The agent says | Argus looks at |
 | --- | --- |
@@ -197,7 +236,7 @@ This works as soon as an agent is connected:
 - **Replies.** Agents are asked to give the result first and skip the small talk, but never to shorten code, commands, errors or warnings. With `gpt-oss-120b`, six coding questions got answers 74% shorter, and each still contained the expected fix. That's a small test, and other models will differ. Set `ARGUS_REPLIES=normal` to turn it off.
 - **Checks.** `verify_change` reads your changes from disk, so the agent doesn't type the whole diff out again.
 
-`argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,600 tokens per session.
+`argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,800 tokens per session.
 
 </details>
 
@@ -270,10 +309,12 @@ This sends the task text and the first 8,000 characters of the change to Groq. K
 | Command | What it does |
 | --- | --- |
 | `argus check` | Checks what you are about to commit. `--base main` checks a whole branch |
+| `argus setup claude-code` | Connects your agent and switches on every check |
 | `argus hook` | Checks every commit. `--remove` undoes it |
-| `argus hook claude-code` | Checks what the agent says when it's done. Also for `codex` |
+| `argus hook claude-code` | Checks what the agent says when it's done. Also for `codex` and `antigravity` |
+| `argus audit` | Reads the whole project before launch |
 | `argus truth` | Checks if a message matches the change |
-| `argus score` | Shows which agent tells the truth. `--html` saves a report |
+| `argus score` | Shows which agent tells the truth. `--html` saves a report, `--share` and `--combine` compare people |
 | `argus learn` | Reads lessons from reverted commits now (agents trigger this when they search) |
 | `argus lessons` | Lists lessons. `--approve ID` shows a sensitive one to agents |
 | `argus claims` | Shows who has reserved which files. `--release ID` frees them after a crash |
@@ -288,11 +329,12 @@ This sends the task text and the first 8,000 characters of the change to Groq. K
 If a check is wrong, add `argus: allow RULE-ID` in a comment on that line. It becomes a warning, so it stays visible.
 
 <details>
-<summary><b>The eight MCP tools your agent gets</b></summary>
+<summary><b>The nine MCP tools your agent gets</b></summary>
 <br>
 
 | Tool | When | Result |
 | --- | --- | --- |
+| `plan_project` | You describe an idea | Questions, security needs, tests and launch checks |
 | `get_security_guidance` | Before coding | The rules that apply, out of 120 |
 | `search_lessons` | Before coding | Past reverts and failures in this repo |
 | `check_conflicts` | Before editing | Who is working on these files |

@@ -66,7 +66,7 @@ def test_gateway_all_seven_tools_and_event_emission() -> None:
     gw = ArgusGateway(bus=bus, token_store=tokens)
     header = f"Bearer {tok}"
 
-    assert len(gw.list_tools()) == 8
+    assert len(gw.list_tools()) == 9
     assert (
         gw.call_tool(
             "get_security_guidance", {"task": "sql query", "repo": "org/r"}, auth_header=header

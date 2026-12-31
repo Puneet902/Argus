@@ -122,7 +122,7 @@ async def test_two_real_servers_block_bad_code_and_see_each_other(project: Path)
         await second.initialize()
         assert "verify_change" in (info.instructions or "")
         tools = (await first.list_tools()).tools
-        assert len(tools) == 8
+        assert len(tools) == 9
         assert all(t.description for t in tools)
 
         verdict = await _call(first, "verify_change", repo="shop", diff=SQLI, change_id="c1")

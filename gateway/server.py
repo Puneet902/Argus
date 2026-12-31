@@ -32,6 +32,8 @@ from contracts.tools import (
     GetSecurityGuidanceOutput,
     OptimizeContextInput,
     OptimizeContextOutput,
+    PlanProjectInput,
+    PlanProjectOutput,
     ReportOutcomeInput,
     ReportOutcomeOutput,
     SearchLessonsInput,
@@ -126,6 +128,12 @@ def default_handlers() -> dict[str, ToolHandler]:
             event_id=event_id,
         ).model_dump(mode="json")
 
+    def _plan(agent_id: str, inp: PlanProjectInput, event_id: str) -> dict[str, Any]:
+        _ = (agent_id, inp)
+        return PlanProjectOutput(
+            questions=[], build=[], tests=[], before_launch=[], summary="Stub.", event_id=event_id
+        ).model_dump(mode="json")
+
     return {
         "get_security_guidance": _guidance,
         "check_conflicts": _conflicts,
@@ -135,6 +143,7 @@ def default_handlers() -> dict[str, ToolHandler]:
         "report_outcome": _outcome,
         "get_audit_trail": _audit,
         "optimize_context": _optimize,
+        "plan_project": _plan,
     }
 
 
@@ -256,6 +265,8 @@ class ArgusGateway:
 
 
 INSTRUCTIONS = """Argus checks the work of AI coding agents that share a repository.
+0. When the user describes an idea or a big feature: plan_project. They should not have to ask for
+   security or tests. Build one small working part at a time, with its tests, and check each part.
 1. Before writing code: get_security_guidance and search_lessons.
 2. Before editing files: claim_work. If a file is taken, work on something else or ask the user.
 3. Before committing: verify_change. Fix anything it blocks.
@@ -292,7 +303,7 @@ def build_mcp_server(
     instructions: str = INSTRUCTIONS,
     **settings: Any,
 ) -> FastMCP:
-    """Create an official MCP SDK FastMCP server exposing all eight Argus tools.
+    """Create an official MCP SDK FastMCP server exposing all nine Argus tools.
 
     Without `default_auth_header` every call must carry its own `Authorization` header (HTTP).
     """
@@ -310,6 +321,13 @@ def build_mcp_server(
         # The audit trail is evidence, so it is passed on complete.
         shown = result if tool == "get_audit_trail" else slim(result)
         return json.dumps(shown, separators=(",", ":"), ensure_ascii=False)
+
+    @mcp.tool(structured_output=False)
+    async def plan_project(idea: str, repo: str) -> str:
+        """Call FIRST when the user describes an idea, a new project or a big feature.
+
+        Returns what they didn't say: questions, security needs, tests, and checks before launch."""
+        return await call("plan_project", {"idea": idea, "repo": repo})
 
     @mcp.tool(structured_output=False)
     async def get_security_guidance(

@@ -55,8 +55,25 @@ def service(repo: Path) -> Iterator[ArgusService]:
         "eval" + " " * 100_000,
         "password='" + "a" * 100_000,
         ".execute('" + "a" * 50_000,
+        "signature" * 15_000,
+        ".cookie('sid'" * 10_000,
+        "a = req.body.x; if (a) " * 6_000,
+        "process.env." + "KEY" * 30_000,
+        ".findOne({ a: " * 10_000,
     ],
-    ids=["run", "sk", "subprocess", "eval", "password", "execute"],
+    ids=[
+        "run",
+        "sk",
+        "subprocess",
+        "eval",
+        "password",
+        "execute",
+        "names",
+        "cookie",
+        "flow",
+        "env",
+        "find",
+    ],
 )
 def test_one_huge_line_cannot_freeze_a_check(line: str) -> None:
     start = time.perf_counter()

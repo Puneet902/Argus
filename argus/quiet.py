@@ -35,6 +35,10 @@ _TROUBLE = re.compile(
 )
 # "0 errors" and "no failures" are good news, so they do not count as trouble.
 _NO_TROUBLE = re.compile(r"\b(?:0|no|without)\s+(?:\w+\s+)?(?:errors?|fail\w*|warnings?)", re.I)
+# A test that passed is good news too, even when it is called `test_login_fails`.
+_PASSED = re.compile(
+    r"\bPASSED(?:\s+\[\s*\d+%\])?\s*$|^\s*(?:[\u2713\u2714]\s|ok \d+\b|--- PASS\b)|\.\.\. ok\s*$"
+)
 _NUMBERS = re.compile(r"\d+")
 
 
@@ -74,7 +78,8 @@ def _fold_repeats(lines: list[str]) -> list[str]:
 
 
 def _is_trouble(line: str) -> bool:
-    return bool(_TROUBLE.search(_NO_TROUBLE.sub("", line[:2_000])))
+    line = line[:2_000]
+    return not _PASSED.search(line) and bool(_TROUBLE.search(_NO_TROUBLE.sub("", line)))
 
 
 def condense(output: str) -> str:

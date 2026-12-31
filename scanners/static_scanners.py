@@ -16,7 +16,7 @@ from contracts.interfaces import StaticScanner
 # What a web request sends in: never safe to use as a path, an address or code.
 _REQ = (
     r"(?:\brequest\.(?:args|form|values|json|GET|POST|params|query_params|get_json\()"
-    r"|\breq(?:uest)?\.(?:query|params|body)\b)"
+    r"|\breq(?:uest)?\.(?:query|params|body)\b|\breq\.(?:GET|POST)\b)"
 )
 # A SQL statement up to a place where a value goes, such as `SELECT .. FROM t WHERE id =`.
 _VERB = r"\b(?:SELECT\s[^;]{1,200}?\sFROM|INSERT\s+INTO|UPDATE\s[^;]{1,80}?\sSET|DELETE\s+FROM)\b"
@@ -211,7 +211,8 @@ _CODE_PATTERNS: tuple[tuple[str, re.Pattern[str], Severity, RiskArea, str], ...]
         "CORS-ANY",
         re.compile(
             r"origins?['\"]?\s*[:=]\s*\[?\s*['\"]\*['\"].{0,200}?credentials['\"]?\s*[:=]\s*true"
-            r"|credentials['\"]?\s*[:=]\s*true.{0,200}?origins?['\"]?\s*[:=]\s*\[?\s*['\"]\*",
+            r"|credentials['\"]?\s*[:=]\s*true.{0,200}?origins?['\"]?\s*[:=]\s*\[?\s*['\"]\*"
+            r"|\borigin\s*:\s*true\b.{0,200}?credentials\s*:\s*true|\bcredentials\s*:\s*true\b.{0,200}?origin\s*:\s*true",
             re.I,
         ),
         Severity.HIGH,
@@ -288,6 +289,38 @@ _CODE_PATTERNS: tuple[tuple[str, re.Pattern[str], Severity, RiskArea, str], ...]
         RiskArea.AUTH,
         "Passwords look compared as plain text; store a hash and verify that.",
     ),
+    (
+        "OPEN-COOKIE",
+        re.compile(
+            r"\.(?:cookie|set_cookie)\(\s*(?:key\s*=\s*)?['\"](?:sid|sess\w{0,30}|\w{0,30}token|auth\w{0,30}|jwt|connect\.sid)['\"]"
+            r"(?!.{0,400}\bhttp_?only['\"]?\s*[:=]\s*true)",
+            re.I,
+        ),
+        Severity.MEDIUM,
+        RiskArea.AUTH,
+        "Scripts on the page can read this login cookie; set HttpOnly and Secure.",
+    ),
+    (
+        "NOSQL-USER",
+        re.compile(
+            r"\.(?:find|findOne|findOneAnd\w+|updateOne|updateMany|deleteOne|deleteMany)\(\s*\{(?!\s*where\b)"
+            r"[^{}]{0,200}?(?::\s*|\.\.\.)" + _REQ
+        ),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "A visitor could send a query object here instead of text; turn it into a string first.",
+    ),
+    (
+        "TIMING",
+        re.compile(
+            r"(?:\bhexdigest\(\)|\b\w{0,40}(?:digest|signature|hmac|api_?key))\s{0,4}[!=]={1,2}\s{0,4}"
+            r"(?!(?:None|null|undefined|true|false|True|False)\b)[a-z][\w.]{0,60}(?![\w.(])"
+            r"|\b[a-z][\w.]{0,60}\s{0,4}[!=]={1,2}\s*(?:\w{0,40}(?:hexdigest\(\)|_signature|_digest|_hmac)\b)"
+        ),
+        Severity.MEDIUM,
+        RiskArea.CRYPTO,
+        "Comparing secrets this way leaks timing; use hmac.compare_digest or timingSafeEqual.",
+    ),
 )
 
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str], Severity, str], ...] = (
@@ -337,12 +370,21 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str], Severity, str], ...] = (
     (
         "SECRET-PASSWORD",
         re.compile(
-            r"(?i)(?:password|passwd|secret(?:_?key)?|api_?key|auth_?token|access_?token)['\"]?\s*(?::\s*str\s*)?[:=]\s*"
+            r"(?i)(?:password|passwd|secret(?:_?key)?|api_?key|auth_?token|access_?token|sign(?:ing)?_?key|encryption_?key|jwt_?key)['\"]?\s*(?::\s*str\s*)?[:=]\s*"
             r"(['\"])(?![^'\"]*(?:your|example|placeholder|changeme|change-me|redacted|dummy|\$\{|\{\{|<|\*\*\*|\s))"
             r"(?=[^'\"]*[0-9!@#$%^&*])[^'\"]{8,}\1"
         ),
         Severity.CRITICAL,
         "Password or key written directly in the code.",
+    ),
+    (
+        "SECRET-DEFAULT",
+        re.compile(
+            r"(?:\benviron\.get|\bgetenv)\(\s*['\"]\w{0,40}(?:SECRET|PASSWORD|TOKEN|_KEY)\w{0,40}['\"]\s*,\s*['\"][^'\"]{6,}['\"]"
+            r"|\bprocess\.env\.\w{0,40}(?:SECRET|PASSWORD|TOKEN|_KEY)\w{0,40}\s*(?:\|\||\?\?)\s*['\"][^'\"]{6,}['\"]"
+        ),
+        Severity.MEDIUM,
+        "If this setting is missing, a secret everyone can read is used; stop with an error instead.",
     ),
     (
         "SECRET-URL",
@@ -391,6 +433,76 @@ def _statement(lines: list[str], start: int) -> str:
     return text
 
 
+# Just enough memory to follow a value from a web request through a variable.
+_ASSIGN = re.compile(
+    r"^\s*(?:(?:const|let|var)\s+)?([A-Za-z_]\w*)\s*(?::[^=]{1,60})?=(?![=>])\s*(.+)"
+)
+_FROM_REQUEST = re.compile(_REQ)
+_REQUEST_FIELD = re.compile(r"\breq(?:uest)?\.\w+\.\w+")
+_MADE_SAFE = re.compile(
+    r"secure_filename|basename|safe_join|encodeURIComponent|parseInt|\bNumber\(|\bint\(|\bUUID\(|sanitiz|DOMPurify"
+    r"|escape|valid|allow|starts_?with|quote\(|\.parse\(",
+    re.I,
+)
+_CHECKED = re.compile(r"\b(?:if|elif|assert|unless|while)\b.*(?:\(|[!=]=|\bin\b)|valid|allow", re.I)
+_FOLLOWED = {"USER-CODE", "USER-PATH", "USER-URL", "USER-TEMPLATE", "USER-REDIRECT", "NOSQL-USER"}
+_HTML_RULES = {"TS-REACT-HTML", "TS-XSS"}
+_FUNCTION = re.compile(
+    r"^\s*(?:export\s+)?(?:async\s+)?(?:def|function)\s+(\w+)|^\s*(?:export\s+)?const\s+(\w+)\s*=.*=>"
+)
+_SECRET_NAME = re.compile(
+    r"token|secret|password|passwd|otp|nonce|csrf|api_?key|session_?id|(?:reset|verif\w*|invite|login|auth)_?code",
+    re.I,
+)
+_RANDOM = re.compile(
+    r"\brandom\.(?:choices?|randint|random|randrange|getrandbits|sample)\(|\bMath\.random\("
+)
+
+
+class _Flow:
+    """Remembers which variables in this change came from a web request or were cleaned."""
+
+    def __init__(self) -> None:
+        self.unsafe: set[str] = set()
+        self.clean: set[str] = set()
+        self.function = ""
+        self.checked: set[str] = set()  # Such as `req.body.email`, once an `if` has looked at it.
+
+    def read(self, text: str) -> str:
+        """Learn from a statement. Returns it with the request put back where a variable hides it."""
+        if len(text) > _JOIN_CHARS:
+            return text  # Generated or packed code. Following it would take too long.
+        if match := _FUNCTION.search(text):
+            self.function = match.group(1) or match.group(2)
+            self.unsafe, self.clean, self.checked = set(), set(), set()
+        shown = text
+        for name in self.unsafe:
+            shown = re.sub(rf"(?<![\w.'\"]){name}\b(?!\s*[=:'\"])", f"request.args[{name}]", shown)
+        if match := _ASSIGN.match(text):
+            name, value = match.groups()
+            self.unsafe.discard(name)
+            self.clean.discard(name)
+            if _MADE_SAFE.search(value):
+                self.clean.add(name)
+            elif len(self.unsafe) < 50 and (
+                _FROM_REQUEST.search(value)
+                or any(re.search(rf"(?<![\w.]){v}\b", value) for v in self.unsafe)
+            ):
+                self.unsafe.add(name)
+        elif _CHECKED.search(text):
+            self.checked.update(_REQUEST_FIELD.findall(text)[:20])
+            self.unsafe = {v for v in self.unsafe if not re.search(rf"\b{v}\b", text)}
+        return shown
+
+    def was_checked(self, text: str) -> bool:
+        return any(field in text for field in self.checked)
+
+    def cleaned(self, text: str) -> bool:
+        return bool(_MADE_SAFE.search(text)) or any(
+            re.search(rf"\b{name}\b", text) for name in self.clean
+        )
+
+
 class BuiltinPatternScanner(StaticScanner):
     """Checks one statement at a time, even when it is spread over several lines."""
 
@@ -403,17 +515,25 @@ class BuiltinPatternScanner(StaticScanner):
         if file_path.lower().endswith(_PROSE):
             return findings
         lines = content.splitlines()
+        flow = _Flow()
         for lineno, line in enumerate(lines, start=1):
             stripped = line.strip()
             if not stripped or stripped.startswith(_COMMENT):
                 continue
             text = _statement(lines, lineno - 1)
+            shown = flow.read(text)
             sql_found = False
             for rule_id, pattern, severity, area, message in _CODE_PATTERNS:
                 if rule_id == "SQL-BUILT" and sql_found:
                     continue  # Already reported by PY-SQLI.
                 # Later lines get their own turn, so the problem has to start on this one.
-                match = pattern.search(text)
+                match = pattern.search(shown if rule_id in _FOLLOWED else text)
+                if rule_id == "WEAK-RANDOM" and not match and _SECRET_NAME.search(flow.function):
+                    match = _RANDOM.search(text)
+                if rule_id in _FOLLOWED and flow.was_checked(text):
+                    continue
+                if match and rule_id in _HTML_RULES and flow.cleaned(text):
+                    continue
                 if match and match.start() < len(line):
                     sql_found = sql_found or rule_id == "PY-SQLI"
                     findings.append(

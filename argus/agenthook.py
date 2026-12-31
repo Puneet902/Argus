@@ -1,6 +1,7 @@
 """Runs the claim check each time a coding agent says it is finished.
 
-Claude Code and Codex call this at the start of a session and at every stop, with JSON on stdin.
+Claude Code, Codex and Antigravity call this at the start of a session and at every stop, with JSON
+on stdin.
 When a claim is false, the agent is sent back once with the facts. After that the person is told.
 """
 
@@ -21,8 +22,13 @@ from gateway.redaction import redact_secrets
 STARTED, CHECKED = "session.started", "truth.checked"
 _TOPIC = "argus.agent.events"
 _EVENTS = ("SessionStart", "Stop")
-_FILES = {"claude-code": ".claude/settings.local.json", "codex": ".codex/hooks.json"}
+_FILES = {
+    "claude-code": ".claude/settings.local.json",
+    "codex": ".codex/hooks.json",
+    "antigravity": ".agents/hooks.json",
+}
 AGENTS = tuple(_FILES)
+_TRANSCRIPT_BYTES = 2_000_000
 
 
 def record(
@@ -115,9 +121,63 @@ def _reason(wrong: list[Checked]) -> str:
     return redact_secrets(text)
 
 
+def _last_words(path: str) -> str:
+    """Antigravity does not send the answer itself, only where the conversation is saved."""
+    file = Path(path).expanduser()
+    if not path or not file.is_file():
+        return ""
+    with file.open("rb") as stream:
+        stream.seek(max(0, file.stat().st_size - _TRANSCRIPT_BYTES))
+        lines = stream.read().decode("utf-8", "replace").splitlines()
+    for line in reversed(lines):
+        try:
+            step = json.loads(line)
+        except ValueError:
+            continue  # The first line may be cut in half.
+        if not isinstance(step, dict):
+            continue
+        if step.get("type") == "USER_INPUT":
+            return ""  # It stopped without saying anything.
+        if step.get("type") == "PLANNER_RESPONSE" and isinstance(step.get("content"), str):
+            return str(step["content"])
+    return ""
+
+
+def _from_antigravity(data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("rootConversationId", data.get("conversationId")) != data.get("conversationId"):
+        return {}  # A helper agent. The one that reports to the person is checked.
+    if data.get("fullyIdle") is False:
+        return {}  # Still working in the background.
+    folders = data.get("workspacePaths")
+    folder = data.get("cwd") or (folders[0] if isinstance(folders, list) and folders else None)
+    if not folder:
+        return {}
+    event = data.get("hookEventName")
+    said = _last_words(str(data.get("transcriptPath") or "")) if event == "Stop" else ""
+    return {
+        "hook_event_name": event,
+        "session_id": data.get("conversationId"),
+        "cwd": folder,
+        "stop_hook_active": data.get("continuationActive"),
+        "last_assistant_message": said,
+    }
+
+
 def handle(raw: str, agent: str) -> dict[str, Any]:
     data = json.loads(raw)
     if not isinstance(data, dict):
+        return {}
+    if agent != "antigravity":
+        return _handle(data, agent)
+    answer = _handle(_from_antigravity(data), agent)
+    # It has no way to show the person a message, so that part is only in `argus score`.
+    if answer.get("decision") == "block":
+        return {"decision": "continue", "reason": answer["reason"]}
+    return {}
+
+
+def _handle(data: dict[str, Any], agent: str) -> dict[str, Any]:
+    if not data:
         return {}
     root = find_root(Path(str(data.get("cwd") or Path.cwd())))
     if root is None:
@@ -154,6 +214,16 @@ def _is_ours(entry: Any) -> bool:
     return "argus truth --hook" in words
 
 
+def _switch_antigravity(settings: dict[str, Any], *, on: bool) -> dict[str, Any]:
+    """Antigravity gives every tool its own named entry."""
+    rest = {name: value for name, value in settings.items() if name != "argus"}
+    if not on:
+        return rest
+    command = " ".join([f'"{sys.executable}"', "-P -m argus truth --hook --agent antigravity"])
+    entry = {"type": "command", "command": command, "timeout": 60}
+    return {**rest, "argus": {name: [entry] for name in _EVENTS}}
+
+
 def _without_ours(groups: Any, path: Path) -> list[Any]:
     if not isinstance(groups, list):
         raise GitError(f"{path} has hooks that Argus can't read, so it left the file alone.")
@@ -184,6 +254,21 @@ def switch(root: Path, agent: str, *, on: bool) -> tuple[Path, bool]:
     if not isinstance(hooks, dict):
         raise GitError(f"{path} has hooks that Argus can't read, so it left the file alone.")
     before = json.dumps(settings, sort_keys=True)
+    if agent == "antigravity":
+        settings = _switch_antigravity(settings, on=on)
+    else:
+        settings = _switch_grouped(settings, hooks, path, agent, on=on)
+    changed = json.dumps(settings, sort_keys=True) != before
+    if changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
+        path.write_text(text, encoding="utf-8", newline="\n")
+    return path, changed
+
+
+def _switch_grouped(
+    settings: dict[str, Any], hooks: dict[str, Any], path: Path, agent: str, *, on: bool
+) -> dict[str, Any]:
     new = dict(hooks)
     for name in _EVENTS:
         groups = _without_ours(hooks.get(name, []), path)
@@ -196,9 +281,4 @@ def switch(root: Path, agent: str, *, on: bool) -> tuple[Path, bool]:
     settings = {**settings, "hooks": new}
     if not new:
         del settings["hooks"]
-    changed = json.dumps(settings, sort_keys=True) != before
-    if changed:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        text = json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
-        path.write_text(text, encoding="utf-8", newline="\n")
-    return path, changed
+    return settings

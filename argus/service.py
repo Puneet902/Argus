@@ -1,9 +1,10 @@
-"""The real behaviour behind the eight Argus tools."""
+"""The real behaviour behind the Argus tools."""
 
 from __future__ import annotations
 
 import os
 import re
+import sys
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -32,13 +33,21 @@ from contracts.tools import (
     ClaimWorkInput,
     GetAuditTrailInput,
     GetSecurityGuidanceInput,
+    PlanProjectInput,
     ReportOutcomeInput,
     SearchLessonsInput,
     VerifyChangeInput,
 )
 from gateway.redaction import redact_secrets
 from gateway.token_saver import estimate_tokens
-from graphs import ClaimManager, GuidanceGraph, LessonsMemory, VerifierGraph, normalize_repo_path
+from graphs import (
+    ClaimManager,
+    GuidanceGraph,
+    LessonsMemory,
+    VerifierGraph,
+    make_plan,
+    normalize_repo_path,
+)
 from knowledge import HybridRuleStore, load_curated_rules
 from scanners import default_scanners, find_doubtful_packages, find_shortcuts
 
@@ -405,6 +414,36 @@ class ArgusService:
             )
             return {**result, "event_id": event_id}
 
+        def plan(agent: str, inp: PlanProjectInput, event_id: str) -> dict[str, Any]:
+            made = make_plan(inp.idea)
+            event = make_event(
+                agent_id=agent,
+                repo=self.name_repo(inp.repo),
+                event_type="plan.made",
+                payload={"areas": made.areas},  # The idea itself is not stored.
+            )
+            self.state.publish("argus.agent.events", event)
+            text = (
+                "Ask the user these questions in one message, unless they already answered them. Then"
+                " say in a few lines what you will build, and build it. Write each test together with the"
+                " part it covers."
+            )
+            if made.assumed:
+                text += f" Assumed, so check with the user: {', '.join(made.assumed)}."
+            if self.reads_folder:
+                text += (
+                    " Before you say it is ready, run the audit and fix what it finds: "
+                    f'"{sys.executable}" -P -m argus audit'
+                )
+            return {
+                "questions": made.questions,
+                "build": made.build,
+                "tests": made.tests,
+                "before_launch": made.launch,
+                "summary": text,
+                "event_id": event_id,
+            }
+
         def conflicts(agent: str, inp: CheckConflictsInput, event_id: str) -> dict[str, Any]:
             found = self.conflicts(agent, inp)
             return {"has_conflicts": bool(found), "warnings": found, "event_id": event_id}
@@ -456,6 +495,7 @@ class ArgusService:
             "report_outcome": outcome,
             "get_audit_trail": trail,
             "optimize_context": default_handlers()["optimize_context"],
+            "plan_project": plan,
         }
 
 

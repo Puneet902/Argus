@@ -107,6 +107,46 @@ def cmd_check(args: argparse.Namespace) -> int:
     return BLOCKED if result["decision"] == Decision.BLOCK else OK
 
 
+def cmd_audit(args: argparse.Namespace) -> int:
+    from argus.launch import audit
+    from graphs import make_plan
+
+    found = audit(_root())
+    must = [text for serious, text in found.gaps if serious]
+    could = [text for serious, text in found.gaps if not serious]
+    for title, texts, findings in (
+        ("Fix before launch", must, found.serious),
+        ("Worth a look", could, found.minor),
+    ):
+        if not texts and not findings:
+            continue
+        print(f"{title}: {len(texts) + len(findings)}")
+        for text in texts:
+            print(f"  {_clean(text)}")
+        groups: dict[str, list[Any]] = {}
+        for f in findings:
+            groups.setdefault(f.rule_id, []).append(f)
+        for rule_id, group in groups.items():
+            print(f"  {_clean(group[0].message)} [{rule_id}]")
+            for f in group[:5]:
+                print(f"    {_clean(f.file_path)}:{f.line_number}")
+            if len(group) > 5:
+                print(f"    and {len(group) - 5} more")
+        print()
+    if args.idea:
+        print("Argus can't check these from the code. Do them yourself:")
+        for step in make_plan(args.idea).launch:
+            print(f"  [ ] {step}")
+        print()
+    left_out = f" {found.skipped} could not be read." if found.skipped else ""
+    if found.ignored:
+        left_out += f" {found.ignored} skipped by .argusignore."
+    result = "Nothing serious found." if found.ready else "Not ready yet."
+    print(f"{result} Read {found.files} files, without tests and packages you installed.{left_out}")
+    print("This finds common mistakes. It does not replace a security review by a person.")
+    return OK if found.ready else BLOCKED
+
+
 def cmd_hook(args: argparse.Namespace) -> int:
     if args.agent:
         from argus import agenthook
@@ -120,6 +160,8 @@ def cmd_hook(args: argparse.Namespace) -> int:
             f"Settings: {path}\nThis file is for your computer only, so keep it out of Git.\n"
             "Start a new session for it to take effect."
         )
+        if args.agent == "antigravity":
+            print("Antigravity can't show Argus's result to you. See it with: argus score")
         if args.agent == "codex":
             print("Codex asks you to trust new hooks once: type /hooks in Codex.")
         return OK
@@ -284,7 +326,21 @@ def cmd_report(args: argparse.Namespace) -> int:
     from argus import report
     from argus.state import SharedState, default_db_path
 
-    made = report.build(SharedState(), gitrepo.repo_name(_root()), args.days)
+    if args.share:
+        name = "".join(c for c in args.share if c.isalnum() or c in "-_ ").strip()[:40]
+        if not name:
+            raise gitrepo.GitError("Use a name with letters or numbers in it.")
+        made = report.build(SharedState(), None, args.days)
+        path = Path(args.out) if args.out else default_db_path().parent / f"score-{name}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(report.share(made, name), indent=2, ensure_ascii=False)
+        path.write_text(text + "\n", encoding="utf-8")
+        print(f"{text}\n\nSaved: {path}\nThat is all that's in it: numbers, no code or messages.")
+        return OK
+    if args.combine:
+        made = report.combine([Path(name) for name in args.combine])
+    else:
+        made = report.build(SharedState(), gitrepo.repo_name(_root()), args.days)
     if args.html:
         path = Path(args.out) if args.out else default_db_path().parent / "report.html"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -300,7 +356,9 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(
             f"{_clean(a.agent)[:20]:<20} {a.percent:>4}%  {a.claims:>6}  {a.false:>5}  {unsure:>10}"
         )
-    print(f"\nThe last {args.days} days in {_clean(made.repo)}. First answers only.")
+    for name, a in made.people:
+        print(f"  {_clean(name)}, {_clean(a.agent)}: {a.percent}% of {a.claims}")
+    print(f"\nThe last {made.days} days in {_clean(made.repo)}. First answers only.")
     return OK
 
 
@@ -316,19 +374,6 @@ def cmd_saved(args: argparse.Namespace) -> int:
     print(f"  {totals['diff']:,} of changes your agent did not have to type out again")
     print("This is an estimate, at 4 characters per token. Shorter replies are not counted.")
     return OK
-
-
-def _codex_settings(url: str | None) -> str:
-    """Codex reads TOML. Its strings follow the same escaping rules as JSON."""
-    if url:
-        return (
-            f"[mcp_servers.argus]\nurl = {json.dumps(url, ensure_ascii=False)}\n"
-            'bearer_token_env_var = "ARGUS_TOKEN"'
-        )
-    return (
-        f"[mcp_servers.argus]\ncommand = {json.dumps(sys.executable, ensure_ascii=False)}\n"
-        'args = ["-P", "-m", "argus", "serve"]\nenv = { ARGUS_AGENT_ID = "codex" }'
-    )
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
@@ -356,28 +401,36 @@ def cmd_watch(args: argparse.Namespace) -> int:
 
 
 def cmd_connect(args: argparse.Namespace) -> int:
-    vscode = args.agent == "vscode"
-    entry: dict[str, Any]
-    if args.url:
-        variable = "${ARGUS_TOKEN}" if args.agent == "claude-code" else "${env:ARGUS_TOKEN}"
-        entry = {
-            "type": "http",
-            "url": args.url,
-            "headers": {"Authorization": f"Bearer {variable}"},
-        }
-    else:
-        entry = {
-            "type": "stdio",
-            "command": sys.executable,
-            "args": ["-P", "-m", "argus", "serve"],
-            "env": {"ARGUS_AGENT_ID": args.agent},
-        }
+    from argus import setup
+
     if args.agent == "codex":
-        print(_codex_settings(args.url))
+        print(setup.codex_block(args.url))
     else:
-        print(json.dumps({"servers" if vscode else "mcpServers": {"argus": entry}}, indent=2))
+        key = "servers" if args.agent == "vscode" else "mcpServers"
+        print(json.dumps({key: {"argus": setup.entry(args.agent, args.url)}}, indent=2))
     if args.url:
         print("Set ARGUS_TOKEN to this agent's token. Keep it out of Git.", file=sys.stderr)
+    return OK
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    """Connect the agent, check every commit, and check what the agent says."""
+    from argus import agenthook, setup
+
+    root = _root()
+    print(f"Connected. Settings: {setup.connect(root, args.agent)}")
+    try:
+        print(f"Every commit is checked first. Hook: {gitrepo.install_hook(root)}")
+    except gitrepo.GitError as exc:  # The project has its own hook. Say how to add Argus to it.
+        print(f"Commits are not checked yet. {_clean(exc.message)}")
+    if args.agent in agenthook.AGENTS:
+        path, _ = agenthook.switch(root, args.agent, on=True)
+        print(f"What {args.agent} says is checked when it's done. Settings: {path}")
+    if args.agent != "codex":
+        print("These settings are for your computer only, so keep them out of Git.")
+    else:
+        print("Codex asks you to trust new hooks once: type /hooks in Codex.")
+    print(f"Done. Restart {args.agent} to start using Argus.")
     return OK
 
 
@@ -437,11 +490,15 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--format", choices=["text", "json", "github"], default="text")
     check.set_defaults(run=cmd_check)
 
+    audit = sub.add_parser("audit", help="read the whole project before it goes live")
+    audit.add_argument("--idea", metavar="TEXT", help="also list what only a person can check")
+    audit.set_defaults(run=cmd_audit)
+
     hook = sub.add_parser("hook", help="check every commit, or what an agent says, automatically")
     hook.add_argument(
         "agent",
         nargs="?",
-        choices=["claude-code", "codex"],
+        choices=["claude-code", "codex", "antigravity"],
         help="check this agent's answers when it says it's done",
     )
     hook.add_argument("--remove", action="store_true")
@@ -476,6 +533,13 @@ def build_parser() -> argparse.ArgumentParser:
     score = sub.add_parser("score", help="show which agent tells the truth, and make a report")
     score.add_argument("--days", type=int, default=30)
     score.add_argument("--html", action="store_true", help="save a page you can share")
+    pick = score.add_mutually_exclusive_group()
+    pick.add_argument(
+        "--share", metavar="NAME", help="save your numbers, from all projects, to send to someone"
+    )
+    pick.add_argument(
+        "--combine", metavar="FILE", nargs="+", help="add up the score files of several people"
+    )
     score.add_argument("--out", metavar="FILE", help="where to save the page")
     score.set_defaults(run=cmd_report)
 
@@ -485,6 +549,10 @@ def build_parser() -> argparse.ArgumentParser:
     watch.add_argument("--json", action="store_true", help="print full events for other programs")
     watch.add_argument("--local", action="store_true", help="ignore Kafka, only this computer")
     watch.set_defaults(run=cmd_watch)
+
+    setup = sub.add_parser("setup", help="set up everything for your coding agent in one go")
+    setup.add_argument("agent", choices=("claude-code", "codex", "antigravity", "cursor", "vscode"))
+    setup.set_defaults(run=cmd_setup)
 
     connect = sub.add_parser("connect", help="print the settings your coding agent needs")
     connect.add_argument(
