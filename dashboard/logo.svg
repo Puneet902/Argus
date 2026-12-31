@@ -1,10 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Argus">
-  <!-- A dog's face whose ears make the letter A. -->
-  <path d="M30 4C15 5 4 29 2 47C1 61 18 64 23 51L33 24Z" fill="#b94d22"/>
-  <path d="M34 4C49 5 60 29 62 47C63 61 46 64 41 51L31 24Z" fill="#b94d22"/>
-  <path d="M32 2C42 2 45.500 11 46.500 24C47.500 34 47.500 39 44.500 46C42 53 38 57 32 57S22 53 19.500 46C16.500 39 16.500 34 17.500 24C18.500 11 22 2 32 2Z" fill="#f58b3a"/>
-  <path d="M32 33C40 33 43.500 40 42.500 47C41.500 53.500 37 57 32 57S22.500 53.500 21.500 47C20.500 40 24 33 32 33Z" fill="#ffd2a1"/>
-  <path d="M23.500 36.500Q23.500 31 32 31T40.500 36.500Q40 43.500 32 44Q24 43.500 23.500 36.500Z" fill="#2b100c"/>
-  <circle cx="25.500" cy="21" r="3.800" fill="#131016"/>
-  <circle cx="38.500" cy="21" r="3.800" fill="#131016"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Argus">
+  <!-- The dog from the homepage, sitting for his ID photo. -->
+  <clipPath id="photo"><rect width="256" height="256" rx="64"/></clipPath>
+  <g clip-path="url(#photo)">
+    <rect width="256" height="256" fill="#fff1d9"/>
+    <g transform="translate(171 156) scale(.86)">
+      <path d="M-2 0V200" stroke="#f58b3a" stroke-width="88"/>
+      <path d="M42 40V-62Q42 -122 -18 -122Q-52 -122 -70 -98Q-84 -82 -146 -76Q-176 -72 -175 -50Q-173 -30 -148 -29L-74 -26Q-46 -22 -46 10V40Z" fill="#f58b3a"/>
+      <path d="M-174 -53Q-172 -30 -148 -29L-74 -26Q-94 -52 -146 -52Q-166 -52 -174 -53Z" fill="#ffc98f"/>
+      <ellipse cx="-164" cy="-69" rx="22" ry="18" fill="#131016"/>
+      <path d="M4 -114C56 -126 90 -66 78 -10C70 26 28 30 12 -8C2 -34 -24 -84 4 -114Z" fill="#a5421b"/>
+      <circle cx="-42" cy="-82" r="18" fill="#fff"/><circle cx="-48" cy="-80" r="10.500" fill="#131016"/><circle cx="-51" cy="-84" r="3.500" fill="#fff"/>
+      <rect x="-54" y="22" width="104" height="24" rx="12" fill="#ff4b3e"/>
+      <circle cx="-26" cy="58" r="18" fill="#ffd145"/><circle cx="-26" cy="58" r="6" fill="#131016"/>
+    </g>
+  </g>
 </svg>

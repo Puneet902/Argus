@@ -29,6 +29,8 @@
         <path d="M48 -20v24l12 -7 12 7v-24" fill="${CREAM}"/><text x="60" y="34" text-anchor="middle" font-family="DM Mono" font-weight="500" font-size="17" fill="${INK}">${box}</text></g>`
         : `<circle cx="60" cy="38" r="7" fill="${RED}"/>`}`;
   };
+  // ---------- robot faces, also used by app.js ----------
+  window.robotFace = (color) => `<svg viewBox="16 30 88 82" aria-hidden="true"><path d="M60 54V42" stroke="${color}" stroke-width="6"/><circle cx="60" cy="38" r="7" fill="${RED}"/><rect x="18" y="52" width="84" height="58" rx="20" fill="${color}"/><rect x="27" y="61" width="66" height="40" rx="13" fill="${INK}"/><circle cx="44" cy="78" r="6" fill="${CREAM}"/><circle cx="76" cy="78" r="6" fill="${CREAM}"/><path d="M52 88q8 7 16 0" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linecap="round"/></svg>`;
   const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${inner}</svg>`;
   const PALS = {
     cat: svg(120, 74, `<path d="M96 62q26 2 20 -20" fill="none" stroke="#8d86a8" stroke-width="10" stroke-linecap="round"/><path d="M14 74q0 -44 44 -44h16q34 0 34 44z" fill="#a9a2c4"/><path d="M8 34l4 -24 14 11h14l14 -11 4 24q0 24 -25 24t-25 -24z" fill="#a9a2c4"/><path d="M18 38q5 5 10 0M38 38q5 5 10 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M30 45h6l-3 4z" fill="${RED}"/><text x="78" y="16" font-family="Dela Gothic One" font-size="17" fill="${CREAM}">z z</text>`),
@@ -60,6 +62,30 @@
   const spot = (el) => G.nose.x - el.offsetWidth * 0.98;
   const verdictWidth = () => Math.min(270, main.clientWidth * 0.46);
 
+  // Points at even steps along his body. The browser's own getPointAtLength froze the page for a second.
+  function samplePath(d, step) {
+    const pts = [];
+    let x = 0, y = 0, left = 0;
+    const line = (tx, ty) => {
+      const len = Math.hypot(tx - x, ty - y);
+      let at = left;
+      for (; at <= len; at += step) pts.push([x + (tx - x) * (len ? at / len : 0), y + (ty - y) * (len ? at / len : 0)]);
+      left = at - len;
+      x = tx; y = ty;
+    };
+    for (const [, cmd, args] of d.matchAll(/([MVHQ])([^MVHQ]*)/g)) {
+      const n = args.trim().split(/[ ,]+/).map(Number);
+      if (cmd === "M") [x, y] = n;
+      else if (cmd === "V") line(x, n[0]);
+      else if (cmd === "H") line(n[0], y);
+      else {
+        const [x0, y0] = [x, y], [cx, cy, ex, ey] = n;
+        for (let i = 1; i <= 24; i++) { const t = i / 24, u = 1 - t; line(u * u * x0 + 2 * u * t * cx + t * t * ex, u * u * y0 + 2 * u * t * cy + t * t * ey); }
+      }
+    }
+    return pts;
+  }
+
   function drawDog() {
     const W = main.clientWidth, small = W < 900;
     const px = (name) => { const d = document.createElement("i"); d.style.cssText = `position:absolute;width:var(${name})`; main.append(d); const v = d.offsetWidth; d.remove(); return v; };
@@ -68,8 +94,8 @@
     const top = (el) => el.getBoundingClientRect().top - main.getBoundingClientRect().top;
     const legLen = 40, floor = top(yard) + yard.offsetHeight;
     const ground = floor - (legLen + 14) * s - T / 2;
-    const hs = small ? 1.45 : 1.08; // On phones the head is bigger than the body needs. It looks cuter.
-    const hx = small ? W * 0.62 : W * 0.44, neck = ground - T * (small ? 1.2 : 1);
+    const hs = small ? 1.45 : 1.25; // On phones the head is bigger than the body needs. It looks cuter.
+    const hx = small ? W * 0.62 : W * 0.7, neck = ground - T * (small ? 1.2 : 1);
     const r = T * 0.95;
 
     // Snake down the page: across each lane, then down the side of the next section.
@@ -95,19 +121,21 @@
       <g transform="translate(${hx} ${neck}) scale(${s * hs})">${HEAD}</g>`;
 
     // Sample his body once, so a swallowed file can slide along it cheaply.
-    const path = $(".body", dog), total = path.getTotalLength(), STEP = 6, pts = [];
-    for (let l = 0; l <= total; l += STEP) { const p = path.getPointAtLength(l); pts.push([p.x, p.y]); }
+    const STEP = 6, pts = samplePath(d, STEP);
     const first = pts.findIndex((p) => p[0] >= xr - 1);
 
     G = { W, T, s, hs, small, pts, STEP, first, back: top(yard), ground, W2: xr,
       nose: { x: hx - 195 * s * hs, y: neck - 60 * s * hs }, mouth: { x: hx - 120 * s * hs, y: neck - 34 * s * hs }, hx, floor };
     verdict.style.left = `${small ? Math.max(G.nose.x + 40 * s * hs, verdictWidth() + 16) : G.nose.x + 40 * s * hs}px`;
     verdict.style.top = `${G.nose.y - G.back - 26 * s * hs}px`;
+    const burst = $("#woof");
+    burst.style.left = `${Math.max(G.nose.x - 34 * s, burst.offsetWidth / 2 + 14)}px`;
+    burst.style.top = `${G.nose.y - G.back - (small ? 96 : 118) * s}px`;
     const nap = $(".back", yard);
     nap.style.top = `${ground - T / 2 - G.back - nap.offsetHeight + 4}px`;
     if (done) $("#pile").classList.add("out");
     showMeals();
-    if (waiting && !busy) waiting.getAnimations().forEach((a) => a.cancel()), (waiting.style.transform = `translateX(${spot(waiting)}px)`);
+    if (!busy) place();
   }
 
   // ---------- meals: lumps that slide along the body ----------
@@ -188,13 +216,14 @@
     good: [["cart.ts", "Smells clean. Go on in."], ["menu.css", "Nothing to eat here. In you go."], ["index.html", "Good robot. Hop over."]],
   };
   const COLORS = [BLUE, PINK, YELLOW, LILAC];
-  let turn = 0, asked = null;
+  let turn = 0, asked = null, queue = null;
+  $("#woof").innerHTML = `<svg viewBox="-110 -80 220 160"><path d="${Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * Math.PI * 2, r = i % 2 ? 0.76 : 1; return `${i ? "L" : "M"}${(Math.cos(a) * 108 * r).toFixed(1)} ${(Math.sin(a) * 78 * r).toFixed(1)}`; }).join("")}Z" fill="${RED}"/><text y="12" text-anchor="middle" font-family="Dela Gothic One" font-size="36" fill="${CREAM}" transform="rotate(-7)">WOOF!</text></svg>`;
   const count = { bad: 0, good: 0 };
 
   const go = (el, frames, ms, easing = "linear") => el.animate(frames, { duration: calm ? 1 : ms, easing, fill: "forwards" }).finished;
   const at = (x, y = 0, extra = "") => ({ transform: `translate(${x}px, ${y}px) ${extra}` });
 
-  // One robot always stands at his nose with a box, waiting for a click.
+  // One robot always stands at his nose with a box, waiting for a click. On wide screens another queues.
   function newRobot() {
     const el = document.createElement("div");
     el.className = "bot";
@@ -203,6 +232,22 @@
     yard.append(el);
     return el;
   }
+  const behind = (el) => spot(el) - el.offsetWidth * 1.08;
+  // The second robot only shows when he fits beside the buttons.
+  const roomy = (el) => !G.small && behind(el) > $(".feed .btn").getBoundingClientRect().right - main.getBoundingClientRect().left + 14;
+  function place() {
+    [[waiting, spot], [queue, behind]].forEach(([el, where]) => {
+      if (!el) return;
+      el.getAnimations().forEach((a) => a.cancel());
+      el.style.transform = `translateX(${where(el)}px)`;
+    });
+    if (queue) queue.style.visibility = roomy(queue) ? "" : "hidden";
+  }
+  async function walkTo(el, from, to, ms) {
+    el.firstChild.classList.add("walk");
+    await go(el, [at(from), at(to)], ms);
+    el.firstChild.classList.remove("walk");
+  }
   async function deliver(kind) {
     const [file, line] = LOADS[kind][count[kind]++ % LOADS[kind].length], el = waiting, color = el.dataset.color;
     el.firstChild.innerHTML = svg(120, 190, bot(color, { box: file }));
@@ -210,6 +255,14 @@
     head().classList.add("sniff");
     await wait(calm ? 200 : 750);
     head().classList.remove("sniff");
+    if (kind === "bad") {
+      head().classList.add("open");
+      $("#woof").classList.add("show");
+      await wait(calm ? 500 : 800);
+      $("#woof").classList.remove("show");
+      head().classList.remove("open");
+      await wait(150);
+    }
     verdict.textContent = line;
     verdict.classList.add("show");
     if (kind === "good") {
@@ -251,12 +304,15 @@
     if (busy) { asked = kind; return; }
     busy = true;
     $("#heard").textContent = await deliver(kind);
-    waiting = newRobot();
-    const el = waiting, legs = el.firstChild, w = el.offsetWidth;
-    legs.classList.add("walk");
-    await go(el, [at(-w * 1.2), at(spot(el))], 900);
-    legs.classList.remove("walk");
+    const seen = roomy(queue);
+    waiting = queue;
+    waiting.style.visibility = "";
+    queue = newRobot();
+    queue.style.visibility = roomy(queue) ? "" : "hidden";
+    const off = -queue.offsetWidth * 1.2;
+    await Promise.all([walkTo(waiting, seen ? behind(waiting) : off, spot(waiting), 700), walkTo(queue, off, behind(queue), 900)]);
     busy = false;
+    place();
     if (asked) { const kind2 = asked; asked = null; feed(kind2); }
   }
   document.querySelectorAll("[data-feed]").forEach((b) => b.addEventListener("click", () => feed(b.dataset.feed)));
@@ -265,6 +321,43 @@
     $("#tally").textContent = eaten ? `Bad files eaten while you were here: ${eaten}` : "He’s still hungry. Go back up and feed him.";
   }
   tally();
+
+  // ---------- watch him work ----------
+  const FACE = (c) => `<span class="who">${window.robotFace(c)}</span>`, HIM = '<span class="who"><img src="logo.svg" alt="" width="46" height="46"></span>';
+  const says = (face, name, note, body, tone = "") => `<div class="said ${tone}">${face}<div><p><b>${name}</b> ${note}</p>${body}</div></div>`;
+  const SHIFT = [
+    ["Rules", "Before it writes", DOG,
+      says(FACE(PINK), "Your agent", "is about to start", "<blockquote>Add login with JWT tokens.</blockquote>")
+      + says(HIM, "Argus", "hands over the rules that matter", "<ul><li>Pin JWT verification algorithms explicitly</li><li>Log security-relevant events with actor and timestamp</li><li>Never log passwords, tokens, or API keys</li></ul>")],
+    ["Catch", "When it slips up", RED,
+      says(HIM, "Argus", "blocked the commit", `<p class="file">app/orders.py, line 14</p><pre class="diff"><del>- db.execute(f"SELECT * FROM orders WHERE name = '{name}'")</del><ins>+ db.execute("SELECT * FROM orders WHERE name = ?", [name])</ins></pre><p>SQL built from a string; pass values as query parameters instead.</p>`, "bad")],
+    ["Prove", "When it says “done”", LILAC,
+      says(FACE(PINK), "Your agent", "is feeling confident", "<blockquote>All done! Every test passes.</blockquote>")
+      + says(HIM, "Argus", "checked", "<pre>No proof: the code changed after the last test run (shop.py).</pre>", "bad")
+      + says(HIM, "Argus", "checked again, after a real test run", "<pre>Proof: `pytest -q` passed on exactly this code.</pre>", "good")],
+    ["Remember", "Next week", BLUE,
+      says(FACE(BLUE), "Another agent", "has an idea", "<blockquote>Let’s retry failed payments.</blockquote>")
+      + says(HIM, "Argus", "dug this up from your Git history", "<pre>“Retry failed payments” was undone.\nReason: Some customers paid twice.\nFiles: pay.py</pre>", "bad")],
+  ];
+  // All four are on the page at once and only one shows, so a click never moves the page.
+  const shiftTabs = $("#shiftTabs");
+  function drawShift() {
+    shiftTabs.innerHTML = SHIFT.map(([name, when, color], i) => `<button type="button" role="tab" id="shift${i}" aria-controls="desk${i}" style="--c:${color}"><b>${name}</b><span>${when}</span></button>`).join("");
+    $("#desk").innerHTML = SHIFT.map(([, , , body], i) => `<div role="tabpanel" id="desk${i}" aria-labelledby="shift${i}">${body}</div>`).join("");
+  }
+  function work(i) {
+    [...shiftTabs.children].forEach((t, n) => { t.setAttribute("aria-selected", String(n === i)); t.tabIndex = n === i ? 0 : -1; });
+    [...$("#desk").children].forEach((p, n) => p.classList.toggle("now", n === i));
+  }
+  shiftTabs.addEventListener("click", (e) => { const t = e.target.closest("button"); if (t) work([...shiftTabs.children].indexOf(t)); });
+  shiftTabs.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = ([...shiftTabs.children].indexOf(document.activeElement) + step + SHIFT.length) % SHIFT.length;
+    work(next);
+    shiftTabs.children[next].focus();
+  });
 
   // ---------- today's menu ----------
   const TINS = [
@@ -313,7 +406,7 @@
     out.classList.toggle("woof", found.length > 0);
     out.innerHTML = !bowl.value.trim() ? "<b>The bowl is empty</b><p>Paste some code first.</p>"
       : !found.length ? "<b>Smells fine</b><p>None of the built-in patterns match. That doesn’t prove it’s safe, so still give it a look.</p>"
-        : `<b>${bad ? "Woof! Blocked" : "Grr. Careful"}</b><ul>${found.slice(0, 4).map((f) => `<li><i>Line ${f.line}</i> ${esc(f.message)}</li>`).join("")}</ul>${found.length > 4 ? `<p>And ${found.length - 4} more.</p>` : ""}`;
+        : `<b>${bad ? "Woof! Blocked" : "Grr. Careful"}</b><ul>${found.slice(0, 4).map((f) => `<li><i>Line ${f.line}</i> ${esc(f.message)}<code>${esc(bowl.value.split(/\r?\n/)[f.line - 1].trim().slice(0, 90))}</code></li>`).join("")}</ul>${found.length > 4 ? `<p>And ${found.length - 4} more.</p>` : ""}`;
     out.classList.remove("swing");
     void out.offsetWidth;
     out.classList.add("swing");
@@ -368,31 +461,40 @@
 
   // ---------- buried lessons ----------
   const BONES = [
-    ["Login tokens saved forever", "“Keep login tokens forever.” Undone, because people who logged out stayed logged in."],
-    ["Faster search", "“Faster search.” Undone, because deleted items came back."],
-    ["Retry payments", "“Retry payments.” Undone, because some customers paid twice."],
+    ["Keep login tokens forever", "people who logged out stayed logged in."],
+    ["Speed up search", "deleted items came back."],
+    ["Retry failed payments", "some customers paid twice."],
   ];
   const mounds = $("#mounds");
+  function dream(i = -1) {
+    const idea = $("#idea"), dug = i >= 0;
+    idea.classList.toggle("woof", dug);
+    idea.innerHTML = dug ? `<b>Tried that already</b>“${BONES[i][0]}” was undone, because ${BONES[i][1]}` : "<b>I have a great idea!</b>Nobody has ever thought of this before.";
+    $("#dreamer").innerHTML = svg(120, 186, bot(PINK, { mood: dug ? "sad" : "ok", arms: dug ? "down" : "up" }));
+    if (dug) { idea.classList.remove("swing"); void idea.offsetWidth; idea.classList.add("swing"); }
+  }
+  dream();
   mounds.innerHTML = BONES.map(([name], i) => `<button type="button" class="mound" aria-pressed="false" data-i="${i}" aria-label="Dig up: ${name}">${svg(200, 210, `
     <g class="bone" style="--tilt:${[-22, 12, -9][i]}deg"><path d="M52 62H148" stroke="${CREAM}" stroke-width="30"/><g fill="${CREAM}"><circle cx="48" cy="45" r="21"/><circle cx="48" cy="79" r="21"/><circle cx="152" cy="45" r="21"/><circle cx="152" cy="79" r="21"/></g></g>
     <g class="dirt"><path d="M4 212Q24 172 58 156Q92 106 132 140Q176 152 196 212Z" fill="#8c4a26"/><path d="M42 190h14M88 158h16M128 186h18M96 194h10" stroke="#6d3619" stroke-width="8" stroke-linecap="round"/></g>`)}</button>`).join("");
   mounds.addEventListener("click", (e) => {
     const m = e.target.closest(".mound");
     if (!m) return;
-    m.setAttribute("aria-pressed", "true");
-    $("#digSay").textContent = BONES[m.dataset.i][1];
+    mounds.querySelectorAll(".mound").forEach((x) => x.setAttribute("aria-pressed", String(x === m)));
+    dream(Number(m.dataset.i));
   });
 
   // ---------- paw prints ----------
   const STEPS = ["asked for rules", "took auth.py", "got blocked", "fixed it", "passed"];
   let messed = -1;
   const paws = $("#paws");
-  paws.innerHTML = STEPS.map((t, i) => `<button type="button" class="paw" data-i="${i}" aria-label="Change entry ${i + 1}: ${t}"><span></span>${svg(80, 80, '<ellipse cx="40" cy="54" rx="24" ry="20"/><ellipse cx="11" cy="32" rx="9" ry="13"/><ellipse cx="29" cy="16" rx="9" ry="14"/><ellipse cx="51" cy="16" rx="9" ry="14"/><ellipse cx="69" cy="32" rx="9" ry="13"/>')}</button>`).join("");
+  paws.innerHTML = STEPS.map((t, i) => `<button type="button" class="paw" data-i="${i}" aria-label="Change entry ${i + 1}: ${t}"><span></span><i></i>${svg(80, 80, '<ellipse cx="40" cy="54" rx="24" ry="20"/><ellipse cx="11" cy="32" rx="9" ry="13"/><ellipse cx="29" cy="16" rx="9" ry="14"/><ellipse cx="51" cy="16" rx="9" ry="14"/><ellipse cx="69" cy="32" rx="9" ry="13"/>')}</button>`).join("");
   function drawPaws() {
     paws.querySelectorAll(".paw").forEach((p, i) => {
       p.classList.toggle("wrong", messed >= 0 && i >= messed);
       p.classList.toggle("messed", i === messed);
       $("span", p).textContent = i === messed ? "???" : STEPS[i];
+      $("i", p).innerHTML = svg(120, 186, bot([BLUE, PINK, YELLOW, LILAC, CREAM][i], { mood: messed >= 0 && i >= messed ? "sad" : "ok", arms: i === messed ? "up" : "down" }));
     });
   }
   paws.addEventListener("click", (e) => {
@@ -406,7 +508,40 @@
   drawPaws();
 
   // ---------- movers and tags ----------
-  $("#movers").innerHTML = [[LILAC, "ok"], [BLUE, "sad"]].map(([c, mood]) => `<div>${svg(120, 150, `<g transform="translate(0 -36)">${bot(c, { mood }).replace(`<circle cx="60" cy="38" r="7" fill="${RED}"/>`, "")}</g>`)}</div>`).join("");
+  const COMMITS = {
+    bad: `<b>git commit -m "Add order search"</b>
+<i>Argus: blocked.</i>
+
+  app/orders.py:14
+  SQL built from a string; pass values
+  as query parameters instead. [PY-SQLI]
+
+Nothing was committed.`,
+    good: `<b>argus run -- pytest -q</b>
+12 passed
+
+<b>git commit -m "Add order search"</b>
+<u>Argus: passed.</u>
+
+  Proof: \`pytest -q\` passed on
+  exactly this code.`,
+  };
+  let clean = false;
+  function drawGate() {
+    $("#term").innerHTML = COMMITS[clean ? "good" : "bad"];
+    $("#commitIt").textContent = clean ? "Break it again" : "Fix it and run the tests";
+    $("#movers").innerHTML = [[LILAC, clean ? "ok" : "cross"], [BLUE, clean ? "ok" : "sad"]].map(([c, mood]) => `<div>${svg(120, 150, `<g transform="translate(0 -36)">${bot(c, { mood }).replace(`<circle cx="60" cy="38" r="7" fill="${RED}"/>`, "")}</g>`)}</div>`).join("");
+  }
+  $("#commitIt").addEventListener("click", () => {
+    clean = !clean;
+    drawGate();
+    const term = $("#term");
+    term.classList.remove("swing");
+    void term.offsetWidth;
+    term.classList.add("swing");
+  });
+  drawGate();
+
   // ---------- the test log. A real run of 402 tests, before and after `argus run`.
   const LOG_ALL = ["===== test session starts =====", "collected 402 items", "", ...Array.from({ length: 60 }, (_, i) => `test_shop.py::test_ok[${i}] PASSED`)].join("\n");
   const LOG_SHORT = `===== test session starts =====
@@ -471,12 +606,14 @@ test_shop.py::test_vat <i>FAILED</i>
     tag.classList.add("dangle");
   });
 
-  // ---------- robots for the adoption desk (app.js fills in the papers) ----------
-  window.robotFace = (color) => `<svg viewBox="16 30 88 82" aria-hidden="true"><path d="M60 54V42" stroke="${color}" stroke-width="6"/><circle cx="60" cy="38" r="7" fill="${RED}"/><rect x="18" y="52" width="84" height="58" rx="20" fill="${color}"/><rect x="27" y="61" width="66" height="40" rx="13" fill="${INK}"/><circle cx="44" cy="78" r="6" fill="${CREAM}"/><circle cx="76" cy="78" r="6" fill="${CREAM}"/><path d="M52 88q8 7 16 0" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linecap="round"/></svg>`;
+
+  drawShift();
+  work(1);
 
   drawDog();
   waiting = newRobot();
-  waiting.style.transform = `translateX(${spot(waiting)}px)`;
+  queue = newRobot();
+  place();
   new ResizeObserver(drawDog).observe(main);
   document.fonts?.ready.then(drawDog);
 })();

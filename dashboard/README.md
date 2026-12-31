@@ -1,14 +1,16 @@
-# `dashboard`
+# Argus website
 
-Argus marketing & quick-connect website (zero build step — pure HTML/CSS/JS).
+Plain HTML, CSS and JavaScript. There's nothing to build.
 
-## Deploy to Vercel (Website Only)
+## Put it on Vercel
 
-1. Import `https://github.com/Puneet902/Argus` on Vercel.
-2. Either keep the repo root (uses root `vercel.json` -> `outputDirectory: "dashboard"`), **or** set **Root Directory** to `dashboard` (uses `dashboard/vercel.json`).
-3. Click **Deploy** — no build command or API keys needed.
+1. On [vercel.com/new](https://vercel.com/new), import the Argus repository from GitHub.
+2. Set **Root Directory** to `dashboard`. Only this folder is then published.
+3. Click **Deploy**. The other settings come from `vercel.json`, and no keys are needed.
 
-## Run Locally
+Every push to `main` updates the site.
+
+## Run it on your computer
 
 ```bash
 python -m http.server 8000 --directory dashboard
