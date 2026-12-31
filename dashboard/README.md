@@ -1,16 +1,15 @@
 # `dashboard`
 
-Interactive Argus website & MCP quick-connect UI (zero build step — pure HTML/CSS/JS).
+Argus marketing & quick-connect website (zero build step — pure HTML/CSS/JS).
 
-## Features
-- One-click **Copy & paste** `mcp.json` configuration tabs for **Cursor**, **Claude Code**, **Antigravity**, **Windsurf**, and **VS Code** with live bearer token injection.
-- Overview of all 5 Argus capabilities and all 7 MCP tools.
-- Interactive 6-layer architecture explorer.
-- Live SHA-256 hash-chain tamper detection simulator.
-- Multi-tenant isolation overview.
+## Deploy to Vercel (Website Only)
 
-## Open locally
-Open `dashboard/index.html` directly in your browser, or serve it with:
+1. Import `https://github.com/Puneet902/Argus` on Vercel.
+2. Either keep the repo root (uses root `vercel.json` -> `outputDirectory: "dashboard"`), **or** set **Root Directory** to `dashboard` (uses `dashboard/vercel.json`).
+3. Click **Deploy** — no build command or API keys needed.
+
+## Run Locally
+
 ```bash
-python -m http.server 8080 --directory dashboard
+python -m http.server 8000 --directory dashboard
 ```
