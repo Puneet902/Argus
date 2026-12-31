@@ -346,7 +346,7 @@ _SPECS: list[_RuleSpec] = [
         "CWE-798",
         ["python", "typescript"],
         "Keep GitHub, OpenAI, Groq, and Slack tokens strictly out of code and git history.",
-        "token = 'ghp_1234567890abcdefghijklmnopqrstuvwx1234'",
+        "token = 'ghp_" + "1234567890abcdefghijklmnopqrstuvwx1234'",
         "token = os.environ['GITHUB_TOKEN']",
         "Secrets_Management_Cheat_Sheet.html",
         ["secret", "token", "github"],

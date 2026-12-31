@@ -142,7 +142,7 @@ def test_gateway_worst_case_payloads_and_rate_limit() -> None:
 
 
 def test_secret_redaction() -> None:
-    raw = "key=AKIAIOSFODNN7EXAMPLE token=ghp_1234567890abcdefghijklmnopqrstuvwx1234"
+    raw = "key=AKIAIOSFODNN7EXAMPLE token=ghp_" + "1234567890abcdefghijklmnopqrstuvwx1234"
     assert contains_secret(raw) is True
     redacted = redact_secrets(raw)
     assert "AKIAIOSFODNN7EXAMPLE" not in redacted

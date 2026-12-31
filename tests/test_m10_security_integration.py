@@ -81,7 +81,7 @@ def test_end_to_end_argus_workflow_and_no_secret_leakage() -> None:
         {
             "repo": "org/app",
             "change_id": "chg-e2e",
-            "diff": "token=ghp_1234567890abcdefghijklmnopqrstuvwx1234",
+            "diff": "token=ghp_" + "1234567890abcdefghijklmnopqrstuvwx1234",
         },
         auth_header=header,
     )

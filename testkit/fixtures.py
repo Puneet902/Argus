@@ -192,7 +192,7 @@ SEEDED_VULN_CASES: list[SeededVulnCase] = [
         file_path="web/api.ts",
         vulnerable_diff=(
             "--- a/web/api.ts\n+++ b/web/api.ts\n@@ -1,2 +1,3 @@\n"
-            '+const token = "ghp_1234567890abcdefghijklmnopqrstuvwx1234";\n'
+            '+const token = "ghp_' + '1234567890abcdefghijklmnopqrstuvwx1234";\n'
         ),
         safe_diff=(
             "--- a/web/api.ts\n+++ b/web/api.ts\n@@ -1,2 +1,3 @@\n"

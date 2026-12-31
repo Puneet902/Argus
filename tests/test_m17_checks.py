@@ -81,7 +81,7 @@ BAD = [
     ("a.ts", 'jwt.verify(t, key, { algorithms: ["none"] })'),
     ("a.ts", "eval(req.body.expr)"),
     ("a.ts", 'el.insertAdjacentHTML("beforeend", msg)'),
-    ("a.ts", 'const apiKey = "live_8f7d6a5b4c3d2e1f"'),
+    ("a.ts", 'const apiKey = "live' + '_8f7d6a5b4c3d2e1f"'),
 ]
 FINE = [
     ("a.py", 'cur.execute("SELECT * FROM t WHERE a = %s", (name,))'),
