@@ -82,6 +82,19 @@ def _shorten(value: Any) -> Any:
 class SharedState(EventBus, AuditStore):
     """Event bus and audit store backed by a single file, safe across processes."""
 
+    def _set_up(self) -> None:
+        """Two agents may start at the same moment. SQLite's own wait skips the switch to WAL."""
+        give_up = time.monotonic() + 20
+        while True:
+            try:
+                self._db.execute("PRAGMA journal_mode=WAL")
+                self._db.executescript(_SCHEMA)
+                return
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc) or time.monotonic() > give_up:
+                    raise
+                time.sleep(0.05)
+
     def __init__(
         self, path: str | Path | None = None, *, repo_namer: Callable[[str], str] | None = None
     ) -> None:
@@ -94,8 +107,7 @@ class SharedState(EventBus, AuditStore):
             self._db = sqlite3.connect(
                 self.path, timeout=20, isolation_level=None, check_same_thread=False
             )
-            self._db.execute("PRAGMA journal_mode=WAL")
-            self._db.executescript(_SCHEMA)
+            self._set_up()
         except (OSError, sqlite3.Error) as exc:
             raise HistoryError(
                 f"Cannot use the history file {self.path} ({exc}). If it is damaged, move it "

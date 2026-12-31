@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -331,3 +332,12 @@ def test_own_claims_are_not_conflicts(service: ArgusService) -> None:
     inp = CheckConflictsInput(repo="shop", paths=["a.py"])
     assert service.conflicts("a1", inp) == []
     assert len(service.conflicts("a2", inp)) == 1
+
+
+def test_agents_that_start_at_the_same_moment_all_get_the_history(tmp_path: Path) -> None:
+    for turn in range(15):
+        path = tmp_path / f"{turn}.db"
+        with ThreadPoolExecutor(8) as pool:
+            states = list(pool.map(lambda _, path=path: SharedState(path), range(8)))
+        for state in states:
+            state.close()
