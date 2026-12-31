@@ -686,4 +686,6 @@ class GitleaksAdapter(StaticScanner):
 
 
 def default_scanners() -> list[StaticScanner]:
-    return [BuiltinPatternScanner(), BuiltinSecretScanner()]
+    from scanners.attacks import AttackScanner  # It builds on this file.
+
+    return [BuiltinPatternScanner(), BuiltinSecretScanner(), AttackScanner()]

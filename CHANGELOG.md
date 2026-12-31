@@ -23,6 +23,7 @@ All notable changes to **Argus** will be documented in this file.
 - The same check for Antigravity, with `argus hook antigravity`.
 - `plan_project`: from an idea in one sentence to questions, security needs, tests and launch checks.
 - `argus audit` reads a whole project before launch.
+- Checks for the mistakes behind 20 well-known attacks, from forged SAML logins and mixed JWT keys to request smuggling and WebSocket hijacking, in code and in package files.
 - `argus score --share` and `--combine` compare agents across people, with numbers only.
 - A benchmark with questions written by another AI, in `benchmarks/`.
 - Checks for login cookies that scripts can read, guessable codes, secrets as a fallback, and request values that travel through a variable.

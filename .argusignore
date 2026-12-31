@@ -2,6 +2,7 @@
 benchmarks/data/
 knowledge/rule_bank.py
 scanners/static_scanners.py
+scanners/attacks.py
 testkit/
 dashboard/rules.js
 dashboard/site.js

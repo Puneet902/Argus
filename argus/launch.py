@@ -15,7 +15,7 @@ from pathlib import Path
 from argus.gitrepo import git
 from contracts.domain import Severity, StaticFinding
 from contracts.interfaces import StaticScanner
-from scanners import BuiltinPatternScanner, BuiltinSecretScanner, is_test_file
+from scanners import AttackScanner, BuiltinPatternScanner, BuiltinSecretScanner, is_test_file
 
 _MOST_FILES, _MOST_BYTES = 5_000, 400_000
 _SKIP = re.compile(
@@ -25,7 +25,8 @@ _SKIP = re.compile(
     re.I,
 )
 _CODE = re.compile(
-    r"\.(?:py|jsx?|tsx?|mjs|cjs|vue|svelte|php|rb|go|java|kt|cs|html?|sh|ya?ml|toml|json|env\S*)$",
+    r"\.(?:py|jsx?|tsx?|mjs|cjs|vue|svelte|php|rb|go|java|kt|cs|html?|sh|ya?ml|toml|json|env\S*|sql|conf|gradle|kts)$"
+    r"|(?:^|/)(?:go\.mod|Gemfile|pom\.xml|[^/]*Dockerfile[^/]*|[^/]*(?:requirements|constraints)[^/]*\.(?:txt|in))$",
     re.I,
 )
 _DATA = re.compile(r"\.(?:json|ya?ml|toml|env\S*)$", re.I)  # Only read for secrets.
@@ -141,7 +142,7 @@ def audit(root: Path) -> Audit:
     out, ignore = Audit(), _ignore_list(root)
     seen = dict.fromkeys(("web", "sign_in", "limits", "headers", "tests", "code"), False)
     code: StaticScanner = BuiltinPatternScanner()
-    secrets: StaticScanner = BuiltinSecretScanner()
+    everywhere: list[StaticScanner] = [BuiltinSecretScanner(), AttackScanner()]
     for name in names:
         if _SKIP.search(name) or not _CODE.search(name):
             continue
@@ -166,7 +167,7 @@ def audit(root: Path) -> Audit:
         seen["sign_in"] |= bool(_SIGN_IN.search(text))
         lines = text.splitlines()
         found = [] if _DATA.search(name) else code.scan(name, text)
-        for f in [*found, *secrets.scan(name, text)]:
+        for f in [*found, *(f for scanner in everywhere for f in scanner.scan(name, text))]:
             allowed = f"argus: allow {f.rule_id}" in lines[f.line_number - 1]
             if allowed:
                 f = f.model_copy(update={"severity": Severity.MEDIUM})

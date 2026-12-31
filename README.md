@@ -219,6 +219,7 @@ What it can't tell you: whether the tests are any good, or whether files that Gi
 
 These run with every check, with nothing to set up.
 
+- **Known attacks** get their own checks, in your code and in your package files. [See the list](#attacks-he-knows).
 - **Shortcuts** are warnings, because sometimes they're right: tests removed, skipped or emptied, checks that can never fail, errors caught and thrown away, and linters switched off. A test that moved to another file isn't reported.
 - **New packages** in `requirements*.txt`, `pyproject.toml` and `package.json` are looked up on PyPI or npm. A name that doesn't exist blocks the change. A package less than 30 days old is a warning. If you're offline, Argus says it couldn't look.
 
@@ -359,6 +360,35 @@ flowchart LR
     G -->|pass or warn| H[Commit]
     G -->|block| A
 ```
+
+## Attacks he knows
+
+Argus doesn't attack your app. He looks for the mistake in your code that makes the attack possible.
+
+| Attack | What he looks for |
+| --- | --- |
+| HTTP/2 rapid reset | Old versions of Node, Go, Netty, Tomcat and Jetty, and nginx limits set too high |
+| Login with a 52-character username | bcrypt used on more than the password |
+| Forged SAML login | Unsigned logins accepted, SAML read by hand, old SAML packages |
+| Someone else's Microsoft email | Users looked up by the email in a Microsoft login |
+| Guessing 2FA codes with GraphQL aliases | GraphQL servers with no alias or cost limit |
+| Using a 2FA code twice | Codes checked without remembering the last one |
+| Freezing the server with a regex | Patterns that repeat a repeat, or that a visitor chooses |
+| A login token signed with your public key | HS and RS algorithms mixed, no algorithm list, old JWT packages |
+| Request smuggling | Loose HTTP parsing, two lengths on one message, old Gunicorn and h11 |
+| Cache and reset-link poisoning | `X-Forwarded-Host` or `Host` trusted |
+| Getting past a rate limit | `X-Forwarded-For` trusted from anyone |
+| Reading past row level security | SQL views without `security_invoker` |
+| Guessing `Math.random()` tokens | Guessable numbers in tokens, codes and passwords |
+| Guessing a token by timing | Secrets compared with `==` |
+| Padding oracle | CBC with nothing that notices changes, and ECB |
+| Prototype pollution | Merging what a visitor sends into your objects |
+| Code in templates | A visitor's text used as the template |
+| Reading files with XXE | XML parsers that load outside files |
+| WebSocket hijacking | WebSocket servers that never check the origin |
+| Copying a username in Unicode | Names lower-cased without being normalized |
+
+Code that is wrong by itself blocks the commit. When something seems to be *missing*, you get a warning, because it may be in another file. Some of these also depend on your proxy or hosting, which Argus can't see, so a clean result doesn't prove that an attack fails.
 
 ## What it can't do yet
 
