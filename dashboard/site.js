@@ -248,17 +248,30 @@ if (!calm) { // The bars fill once, when you get there.
 const AGENTS = [["Claude Code", "claude-code", true, "#ff9fc9"], ["Codex", "codex", true, "#ff7466"], ["Antigravity", "antigravity", true, "#bba6ff"], ["Cursor", "cursor", false, "#6c95ff"], ["VS Code", "vscode", false, "#8ccbff"]];
 const SITE = "https://argus-dashboard-omega.vercel.app";
 $("agents").innerHTML = AGENTS.map(([name]) => `<button type="button">${name}</button>`).join("");
+// For the agent's chat: it names every step and asks first. Agents refuse to run a script they can't see, and they're right.
+const ask = (id) => `Please set up Argus in this project. It's an open-source tool that checks the work of coding agents: https://github.com/Puneet902/Argus
+
+1. Read the README there and tell me in a few lines what the setup will change.
+2. When I say yes, run these two commands in this project's folder:
+   uv tool install --upgrade git+https://github.com/Puneet902/Argus
+   argus setup ${id}
+3. Show me what they printed, and remind me to restart you.
+
+If uv is missing, help me install it from https://docs.astral.sh/uv first. If argus isn't found, it's in the folder that "uv tool dir --bin" prints.`;
 let picked = 0, os = /Win/.test(navigator.userAgent) ? "ps1" : "sh";
 function choose(i, clicked) {
   picked = i;
-  const [, id, answers, color] = AGENTS[i], url = `${SITE}/${id}.${os}`;
+  const [name, id, answers, color] = AGENTS[i], url = `${SITE}/${id}.${os}`, chat = os === "chat";
   [...$("agents").children].forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
   [...$("os").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.os === os)));
   $("setup").style.setProperty("--c", color);
-  $("cmd").textContent = os === "ps1" ? `irm ${url} | iex` : `curl -fsSL ${url} | sh`;
+  $("where").innerHTML = chat ? `Paste this into the <b>chat in ${name}</b>.` : `Paste this into <b>${os === "ps1" ? "PowerShell" : "your terminal"}</b>, in your project folder. Not into the chat.`;
+  $("cmd").classList.toggle("words", chat);
+  $("cmd").textContent = chat ? ask(id) : os === "ps1" ? `irm ${url} | iex` : `curl -fsSL ${url} | sh`;
   // What `argus setup` really prints, without the file paths.
   $("prints").innerHTML = ["Connected.", "Every commit is checked first.", ...(answers ? [`What ${id} says is checked when it's done.`] : []), `Done. Restart ${id} to start using Argus.`].map((t, n) => `<p${clicked ? ` class="pop" style="animation-delay:${120 + n * 160}ms"` : ""}>${t}</p>`).join("");
-  $("script").href = `${id}.${os}`;
+  $("script").href = chat ? "https://github.com/Puneet902/Argus" : `${id}.${os}`; $("script").textContent = chat ? "Read the code" : "Read the script";
+  $("prints").hidden = chat;
   $("copy").textContent = "Copy";
 }
 [...$("agents").children].forEach((b, i) => b.addEventListener("click", () => choose(i, true))); choose(0);

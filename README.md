@@ -84,10 +84,18 @@ That connects your agent, checks every commit and, for Claude Code, Codex and An
 You can also do it in parts: `argus hook` for commits, `argus hook claude-code` for what the agent says, and `argus connect claude-code` to print the settings and paste them in yourself.
 
 > [!TIP]
-> Or let your agent do all of it. Paste this:
+> Or let your agent do it. Paste this into its chat, with your agent's name at the end of the second command:
 >
 > ```text
-> Set up https://github.com/Puneet902/Argus for me. Read AGENTS.md and follow it.
+> Please set up Argus in this project. It's an open-source tool that checks the work of coding agents: https://github.com/Puneet902/Argus
+>
+> 1. Read the README there and tell me in a few lines what the setup will change.
+> 2. When I say yes, run these two commands in this project's folder:
+>    uv tool install --upgrade git+https://github.com/Puneet902/Argus
+>    argus setup claude-code
+> 3. Show me what they printed, and remind me to restart you.
+>
+> If uv is missing, help me install it from https://docs.astral.sh/uv first. If argus isn't found, it's in the folder that "uv tool dir --bin" prints.
 > ```
 
 ## What he does all day
