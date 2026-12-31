@@ -12,8 +12,8 @@ Use Argus tools during development:
 
 const STEPS = [
   {
-    label: "01 · AGENTIC RAG GUIDANCE",
-    color: "#1fcf9f",
+    label: "01  Guidance before coding",
+    color: "#17c3a2",
     title: "Retrieve rules before a single line is written.",
     desc: "The guidance graph classifies the task, rewrites queries, searches 120 OWASP/CWE rules with hybrid BM25 + vector ranking, grades relevance, and retries up to two times before returning cited examples.",
     tool: "get_security_guidance",
@@ -34,8 +34,8 @@ const STEPS = [
 }`
   },
   {
-    label: "02 · MULTI-AGENT COORDINATION",
-    color: "#3d6bff",
+    label: "02  Coordination between agents",
+    color: "#6f97ff",
     title: "Stop two coding agents from colliding silently.",
     desc: "Before editing, Codex or Claude Code claims paths with a TTL expiry on Kafka. Overlapping files return hard file-level warnings; nearby files trigger directory warnings. Path traversal is rejected outright.",
     tool: "claim_work + check_conflicts",
@@ -54,8 +54,8 @@ const STEPS = [
 }`
   },
   {
-    label: "03 · VERBATIM-QUOTED VERIFIER",
-    color: "#a078ff",
+    label: "03  Verification with quoted lines",
+    color: "#b39bff",
     title: "Block bad diffs with proof — never hallucinations.",
     desc: "Parses unified diffs, runs Semgrep, Gitleaks, and built-in analyzers, then asks the LLM judge to quote exact added lines. Any finding without a verbatim match in the diff is discarded automatically.",
     tool: "verify_change",
@@ -76,8 +76,8 @@ const STEPS = [
 }`
   },
   {
-    label: "04 · LESSONS MEMORY + POISON DEFENSE",
-    color: "#c6f24e",
+    label: "04  Lessons from every revert",
+    color: "#f7b733",
     title: "Turn every revert into memory for the next agent.",
     desc: "Reverts, test failures, and findings become confidence-scored lessons searchable across sessions. Poisoning defense quarantines malicious attempts to weaken curated security rules.",
     tool: "report_outcome + search_lessons",
@@ -92,8 +92,8 @@ const STEPS = [
 }`
   },
   {
-    label: "05 · TAMPER-EVIDENT AUDIT & TOKEN SAVER",
-    color: "#dcc894",
+    label: "05  Audit trail and token saver",
+    color: "#e477b4",
     title: "Replay every change and trim wasted tokens.",
     desc: "Every action is SHA-256 hash-chained in append-only storage so edits, deletions, and reorders pinpoint the exact broken index. optimize_context trims filler in concise or caveman mode while keeping code verbatim.",
     tool: "get_audit_trail + optimize_context",
@@ -130,7 +130,7 @@ const EDITOR_CONFIGS = {
 }`
   },
   claude: {
-    path: "~/.claude/settings.json",
+    path: ".mcp.json (project root)",
     code: `{
   "mcpServers": {
     "argus": {
@@ -201,9 +201,6 @@ async function copyText(text, btn, doneLabel = "Copied") {
   }, 1600);
 }
 
-document.getElementById("heroCopyBtn").addEventListener("click", (e) => {
-  copyText(SETUP_PROMPT, e.currentTarget);
-});
 document.getElementById("copyModalPromptBtn").addEventListener("click", (e) => {
   copyText(SETUP_PROMPT, e.currentTarget, "Copied prompt!");
 });
@@ -289,7 +286,7 @@ renderStep(0);
 renderEditor();
 renderChain(false);
 
-// 3D perspective tilt on bone stone card
+// 3D perspective tilt on the event flow card
 const stoneCard = document.querySelector(".stone-card");
 const stoneFrame = document.querySelector(".stone-frame");
 if (stoneCard && stoneFrame) {
@@ -303,20 +300,3 @@ if (stoneCard && stoneFrame) {
     stoneCard.style.transform = "rotateX(0deg) rotateY(0deg)";
   });
 }
-
-// Crisp scroll-reveal animations
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("in");
-        observer.unobserve(entry.target);
-      }
-    });
-  },
-  { threshold: 0.12 }
-);
-document.querySelectorAll(".section, .lime-banner").forEach((el) => {
-  el.classList.add("reveal");
-  observer.observe(el);
-});

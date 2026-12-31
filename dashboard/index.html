@@ -6,15 +6,15 @@
   <title>Argus — Shared Memory, Coordination &amp; Security for AI Coding Agents</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <!-- Announcement bar -->
   <div class="announce" id="announceBar">
     <div class="announce-inner">
-      <span class="tag-lime">NEW</span>
-      <span>Release 1 is live — 8 MCP tools including <strong>optimize_context</strong> (caveman token saver).</span>
+      <span class="tag-gold">NEW</span>
+      <span>Release 1 is live — 8 MCP tools including <strong>optimize_context</strong>, a token saver.</span>
       <a href="#connect" class="announce-link">Connect in 30s →</a>
     </div>
     <button class="announce-close" id="closeAnnounce" aria-label="Dismiss announcement">×</button>
@@ -26,10 +26,10 @@
       <a href="#" class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
-            <rect x="2" y="9" width="20" height="6" fill="#f6f2ea"/>
-            <rect x="5" y="6" width="14" height="12" fill="#f6f2ea"/>
-            <rect x="9" y="9" width="6" height="6" fill="#08080b"/>
-            <rect x="11" y="11" width="2" height="2" fill="#c6f24e"/>
+            <rect x="2" y="9" width="20" height="6" fill="#e9f3f0"/>
+            <rect x="5" y="6" width="14" height="12" fill="#e9f3f0"/>
+            <rect x="9" y="9" width="6" height="6" fill="#06181d"/>
+            <rect x="11" y="11" width="2" height="2" fill="#f7b733"/>
           </svg>
         </span>
         <span class="brand-name">Argus</span>
@@ -49,7 +49,7 @@
           <span class="gh-sep"></span>
           <span class="mono">OSS</span>
         </a>
-        <button type="button" class="btn btn-bone btn-sm open-prompt-btn">Connect to Claude Code</button>
+        <button type="button" class="btn btn-pearl btn-sm open-prompt-btn">Connect to Claude Code</button>
       </div>
     </div>
   </header>
@@ -57,50 +57,31 @@
   <main>
     <!-- Hero -->
     <section class="hero">
-      <div class="hero-grid-bg" aria-hidden="true"></div>
-      <canvas id="argus3d" class="hero-3d-canvas" aria-hidden="true"></canvas>
-      <div class="container hero-inner">
-        <!-- Split-pill copy prompt trigger -->
-        <div class="split-pill">
-          <button type="button" class="split-pill-main open-prompt-btn">
-            <span class="status-dot"></span>
-            Paste one prompt into Claude Code, Codex, or Cursor
-          </button>
-          <button type="button" class="split-pill-copy" id="heroCopyBtn" title="Copy setup prompt" aria-label="Copy setup prompt">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="5.5" y="5.5" width="8" height="8" rx="1"/>
-              <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
-            </svg>
-          </button>
-        </div>
-
-        <h1 class="display-1">One trust layer for<br />every coding agent.</h1>
-        <p class="hero-sub">
-          Open-source MCP server that stops Claude Code, Codex, and Cursor from colliding on files,
-          repeating reverted mistakes, leaking secrets, or burning extra tokens. Bring your own API key.
-        </p>
-
-        <div class="hero-cta-row">
-          <button type="button" class="btn btn-bone btn-lg open-prompt-btn">
-            Copy &amp; connect agent
-            <span class="caret">›</span>
-          </button>
-          <a href="#workflow" class="btn btn-dark btn-lg">
-            See how it works
-            <span class="caret">›</span>
-          </a>
-        </div>
-
-        <div class="hero-proof">
-          <div class="proof-cell">
-            <span class="proof-mark">MIT</span>
-            <span>Open source · Self-hosted · Bring your own <code>GROQ_API_KEY</code></span>
-          </div>
-          <div class="proof-cell">
-            <span class="proof-mark lime">37/37</span>
-            <span>Tests passing · 86% coverage · <code>mypy --strict</code> clean</span>
+      <div class="container hero-copy">
+        <h1 class="display-1">One trust layer for every coding agent.</h1>
+        <div class="hero-side">
+          <p class="hero-sub">
+            Argus is an open-source MCP server that gives Claude Code, Codex and Cursor
+            shared memory, early warning of collisions, and a check on every change.
+          </p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-gold btn-lg open-prompt-btn">Copy setup prompt</button>
+            <a href="#workflow" class="btn btn-dark btn-lg">See how it works</a>
           </div>
         </div>
+      </div>
+
+      <div class="scene">
+        <canvas id="argusScene" role="img" aria-label="Animation: changes from three coding agents travel along a belt through five stations named Guide, Coordinate, Verify, Remember and Audit. Unsafe changes are lifted off at Verify and stored as lessons at Remember."></canvas>
+        <div id="sceneLabels" class="scene-labels"></div>
+      </div>
+
+      <div class="container scene-controls">
+        <div class="scene-buttons">
+          <button type="button" class="btn btn-dark btn-sm" id="sendSafe">Send a safe change</button>
+          <button type="button" class="btn btn-danger btn-sm" id="sendUnsafe">Send an unsafe change</button>
+        </div>
+        <p class="scene-status" id="sceneStatus" role="status">Try it: send a change and see what Argus is designed to do with it.</p>
       </div>
     </section>
 
@@ -108,7 +89,6 @@
     <section id="overview" class="section container">
       <div class="section-grid-2">
         <div class="overview-copy">
-          <p class="eyebrow">One layer for your repo</p>
           <h2 class="display-2">Agents forget.<br />Argus remembers.</h2>
           <p class="lead">
             Developer A runs Codex. Developer B runs Claude Code. Without Argus, both agents are blind to each other and repeat last week's reverted commit.
@@ -116,28 +96,28 @@
 
           <div class="hairline-list">
             <div class="hairline-row">
-              <span class="swatch jade"></span>
+              <canvas class="station-icon" data-station="3" aria-hidden="true"></canvas>
               <div>
                 <strong>Shared memory of reverts</strong>
                 <span>Every failure and revert becomes a confidence-scored lesson searchable before coding.</span>
               </div>
             </div>
             <div class="hairline-row">
-              <span class="swatch lapis"></span>
+              <canvas class="station-icon" data-station="1" aria-hidden="true"></canvas>
               <div>
                 <strong>Multi-agent file coordination</strong>
                 <span>Claim paths with TTL expiry on Kafka before editing. Collisions warn early.</span>
               </div>
             </div>
             <div class="hairline-row">
-              <span class="swatch amethyst"></span>
+              <canvas class="station-icon" data-station="2" aria-hidden="true"></canvas>
               <div>
                 <strong>Verbatim-quoted change verifier</strong>
                 <span>Static scanners plus an LLM judge that discards any finding not quoted verbatim in the diff.</span>
               </div>
             </div>
             <div class="hairline-row">
-              <span class="swatch sand"></span>
+              <canvas class="station-icon" data-station="4" aria-hidden="true"></canvas>
               <div>
                 <strong>Tamper-evident audit &amp; token saver</strong>
                 <span>SHA-256 hash-chained replay log plus <code>optimize_context</code> caveman compression.</span>
@@ -193,7 +173,6 @@
     <section id="workflow" class="section">
       <div class="container">
         <div class="section-head-tight">
-          <p class="eyebrow">Run agents on Argus</p>
           <h2 class="display-2">Five steps around every change.</h2>
           <p class="lead">Each stage exposes frozen MCP tools backed by Kafka, LangGraph, and 120 curated OWASP/CWE rules.</p>
         </div>
@@ -208,10 +187,10 @@
           <button class="step-tab" data-step="2" data-accent="amethyst" role="tab">
             <span class="mono-xs">03</span> Verify
           </button>
-          <button class="step-tab" data-step="3" data-accent="lime" role="tab">
+          <button class="step-tab" data-step="3" data-accent="gold" role="tab">
             <span class="mono-xs">04</span> Remember
           </button>
-          <button class="step-tab" data-step="4" data-accent="sand" role="tab">
+          <button class="step-tab" data-step="4" data-accent="rose" role="tab">
             <span class="mono-xs">05</span> Audit
           </button>
         </div>
@@ -244,9 +223,8 @@
     <!-- Connect Your Own Agents: Node & Wire Topology + Disclosures -->
     <section id="connect" class="section container">
       <div class="section-head-tight">
-        <p class="eyebrow">Connect your own agents</p>
         <h2 class="display-2">Works with any MCP client.</h2>
-        <p class="lead">One Python server (`python -m gateway`) plugs directly into your editor. No vendor lock-in, no mandatory hosting.</p>
+        <p class="lead">One Python server (<code>python -m gateway</code>) plugs directly into your editor. No vendor lock-in, no mandatory hosting.</p>
       </div>
 
       <!-- Topology diagram -->
@@ -336,7 +314,6 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
     <!-- 8 Tools Table -->
     <section id="tools" class="section container">
       <div class="section-head-tight">
-        <p class="eyebrow">Contract Surface</p>
         <h2 class="display-2">Eight frozen MCP tools.</h2>
         <p class="lead">Strict Pydantic v2 schemas (<code>extra="forbid"</code>). Every call emits one redacted event.</p>
       </div>
@@ -367,7 +344,6 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
     <!-- Full-width Interactive Audit Proof -->
     <section class="section container">
       <div class="section-head-tight">
-        <p class="eyebrow">Verify integrity</p>
         <h2 class="display-2">Tamper with one record. Watch it break.</h2>
       </div>
       <div class="audit-strip">
@@ -382,18 +358,18 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
       </div>
     </section>
 
-    <!-- Acid-Lime CTA Banner -->
-    <section class="lime-banner">
-      <div class="container lime-inner">
+    <!-- CTA Banner -->
+    <section class="cta-banner">
+      <div class="container cta-inner">
         <div>
-          <span class="lime-kicker mono-xs">OPEN SOURCE · MIT LICENSE</span>
-          <h2 class="lime-title">Give every coding agent<br />shared memory today.</h2>
+          <span class="cta-kicker mono-xs">OPEN SOURCE · MIT LICENSE</span>
+          <h2 class="cta-title">Give every coding agent<br />shared memory today.</h2>
         </div>
-        <div class="lime-actions">
+        <div class="cta-actions">
           <button type="button" class="btn btn-black btn-lg open-prompt-btn">
             Copy prompt for Claude Code <span class="caret">›</span>
           </button>
-          <a href="https://github.com/Puneet902/Argus" target="_blank" rel="noreferrer" class="btn btn-lime-ghost btn-lg">
+          <a href="https://github.com/Puneet902/Argus" target="_blank" rel="noreferrer" class="btn btn-cta-ghost btn-lg">
             View on GitHub <span class="caret">›</span>
           </a>
         </div>
@@ -429,7 +405,6 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
         <a href="https://github.com/Puneet902/Argus/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
       </div>
     </div>
-    <div class="footer-wordmark" aria-hidden="true">ARGUS</div>
   </footer>
 
   <!-- One-paste Agent Prompt Modal -->
@@ -457,12 +432,12 @@ Use Argus tools during development:
       </div>
       <div class="modal-foot">
         <span class="mono-xs muted">No hosting needed · Your own GROQ_API_KEY</span>
-        <button type="button" class="btn btn-bone btn-sm" id="copyModalPromptBtn">Copy prompt</button>
+        <button type="button" class="btn btn-pearl btn-sm" id="copyModalPromptBtn">Copy prompt</button>
       </div>
     </div>
   </div>
 
-  <script src="scene3d.js"></script>
+  <script src="scene.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
