@@ -13,10 +13,18 @@ SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"sk-[A-Za-z0-9\-_]{20,}"),
     re.compile(r"gsk_[A-Za-z0-9]{20,}"),
     re.compile(r"AIza[0-9A-Za-z\-_]{35}"),
+    re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}"),
+    re.compile(r"\beyJ[\w-]{10,2000}\.eyJ[\w-]{10,2000}\.[\w-]{10,}"),
+    re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
+    re.compile(r"(?<=://)[^\s:/@'\"]{0,64}:[^\s@'\"/]{3,128}(?=@)"),
     re.compile(r"Bearer\s+[A-Za-z0-9\-_\.=]{16,}", re.I),
     re.compile(r"argus_[A-Za-z0-9\-_]{20,}"),
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
-    re.compile(r"(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*['\"]?([A-Za-z0-9\-_+/=]{12,})['\"]?"),
+    re.compile(
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]{0,8000}?-----END [A-Z ]*PRIVATE KEY-----"
+    ),
+    re.compile(
+        r"(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*['\"]?([A-Za-z0-9\-_+/=]{12,})['\"]?"
+    ),
 )
 
 

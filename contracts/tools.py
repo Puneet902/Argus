@@ -100,7 +100,7 @@ class SearchLessonsOutput(ToolSchema):
 # 5. verify_change
 class VerifyChangeInput(ToolSchema):
     repo: str = Field(..., min_length=1, max_length=200)
-    diff: str = Field(..., max_length=2_000_000)
+    diff: str = Field(default="", max_length=2_000_000)
     change_id: str = Field(..., min_length=1, max_length=128)
     context: str | None = Field(default=None, max_length=2000)
     require_approval_on_block: bool = False

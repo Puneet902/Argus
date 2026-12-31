@@ -48,8 +48,4 @@ class AppendOnlyJsonlAuditStore(AuditStore):
 
     def read_by_change(self, repo: str, change_id: str) -> list[AuditRecord]:
         with self._lock:
-            return [
-                r
-                for r in self._load_unlocked()
-                if r.repo == repo and r.change_id == change_id
-            ]
+            return [r for r in self._load_unlocked() if r.repo == repo and r.change_id == change_id]

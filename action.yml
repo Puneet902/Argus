@@ -1,0 +1,35 @@
+name: Argus
+description: Blocks pull requests that add unsafe code or leaked secrets.
+branding:
+  icon: shield
+  color: purple
+inputs:
+  base:
+    description: Branch or commit to compare with. Defaults to the pull request's base.
+    required: false
+    default: ${{ github.event.pull_request.base.sha }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install Argus
+      shell: bash
+      env:
+        ARGUS_SOURCE: ${{ github.action_path }}
+      # A separate environment, so the project being checked cannot change Argus.
+      run: |
+        python -m venv "$RUNNER_TEMP/argus-venv"
+        "$RUNNER_TEMP/argus-venv/bin/python" -m pip install --quiet "$ARGUS_SOURCE"
+    - name: Check the change
+      shell: bash
+      env:
+        ARGUS_BASE: ${{ inputs.base }}
+        ARGUS_HOME: ${{ runner.temp }}/argus
+      run: |
+        if [ -z "$ARGUS_BASE" ]; then
+          echo "::error::Argus needs a base to compare with. Run it on pull_request, or set 'base'."
+          exit 2
+        fi
+        "$RUNNER_TEMP/argus-venv/bin/python" -P -m argus check --base "$ARGUS_BASE" --format github

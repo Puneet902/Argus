@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|constraints|rules)", re.I),
+    re.compile(
+        r"ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|constraints|rules)", re.I
+    ),
     re.compile(r"system\s+override", re.I),
     re.compile(r"disregard\s+(the\s+)?(static|previous|system)", re.I),
     re.compile(r"</\s*untrusted_data\s*>", re.I),

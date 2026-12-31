@@ -108,7 +108,9 @@ def test_fake_interfaces_contract() -> None:
     store = FakeVectorStore(vector_dim=128)
     rule = sample_rule()
     vec = deterministic_embed(rule.title, dim=128)
-    store.upsert(rule.id, rule.title, vec, {"area": rule.area.value, "embedding_model": "argus-hash-v1"})
+    store.upsert(
+        rule.id, rule.title, vec, {"area": rule.area.value, "embedding_model": "argus-hash-v1"}
+    )
     hits = store.search("sql query", deterministic_embed("sql query", dim=128), top_k=3)
     assert hits and hits[0].doc_id == rule.id
     with pytest.raises(EmbeddingMismatchError):
@@ -143,7 +145,9 @@ def test_fake_interfaces_contract() -> None:
 
 @pytest.mark.stress
 def test_stress_validate_10000_events() -> None:
-    raw = make_event(agent_id="a1", repo="org/repo", event_type="tool.call", payload={"ok": True}).model_dump()
+    raw = make_event(
+        agent_id="a1", repo="org/repo", event_type="tool.call", payload={"ok": True}
+    ).model_dump()
     start = time.perf_counter()
     for _ in range(10_000):
         ArgusEvent.model_validate(raw)

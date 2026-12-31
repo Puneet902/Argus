@@ -38,18 +38,27 @@ def test_claim_conflicts_traversal_and_replay() -> None:
     assert any(w.level == "file" and w.conflicting_agent_id == "agent-1" for w in w2)
 
     # Same dir -> directory-level warning
-    w_dir = mgr.check_conflicts(repo="org/app", paths=["src/users.py"], exclude_agent_id="agent-1", now=now)
+    w_dir = mgr.check_conflicts(
+        repo="org/app", paths=["src/users.py"], exclude_agent_id="agent-1", now=now
+    )
     assert any(w.level == "directory" for w in w_dir)
 
     # Release stops conflict
     mgr.claim_work(
-        agent_id="agent-1", repo="org/app", paths=["src/auth.py"], reason="Done",
-        release=True, claim_id=c1.claim_id, now=now,
+        agent_id="agent-1",
+        repo="org/app",
+        paths=["src/auth.py"],
+        reason="Done",
+        release=True,
+        claim_id=c1.claim_id,
+        now=now,
     )
     rebuilt = ClaimManager.rebuild_from_events(bus.all_events(Topic.AGENT_CLAIMS.value))
     assert not any(
         w.conflicting_claim_id == c1.claim_id
-        for w in rebuilt.check_conflicts(repo="org/app", paths=["src/auth.py"], now=now + timedelta(seconds=1))
+        for w in rebuilt.check_conflicts(
+            repo="org/app", paths=["src/auth.py"], now=now + timedelta(seconds=1)
+        )
     )
 
     for bad in ("../etc/passwd", "/etc/passwd", "a/../../b", "bad\x00path"):

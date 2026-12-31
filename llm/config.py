@@ -11,7 +11,9 @@ class ProviderConfig(BaseModel):
     name: str
     base_url: str
     api_key_env: str
-    kind: str = Field(default="openai_compatible", pattern=r"^(openai_compatible|anthropic|google)$")
+    kind: str = Field(
+        default="openai_compatible", pattern=r"^(openai_compatible|anthropic|google)$"
+    )
     timeout_seconds: float = Field(default=20.0, gt=0.0, le=120.0)
 
 

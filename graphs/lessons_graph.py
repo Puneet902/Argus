@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from contracts.domain import Lesson, OutcomeType, RiskArea
-from contracts.events import Topic, make_event
+from contracts.events import ArgusEvent, Topic, make_event
 from contracts.interfaces import EventBus
 from testkit.embeddings import cosine_similarity, deterministic_embed, tokenize
 
@@ -123,6 +123,28 @@ class LessonsMemory:
         eid = self.bus.publish(Topic.AGENT_LESSONS.value, evt) if self.bus else evt.event_id
         return lesson, False, eid
 
+    def apply_event(self, event: ArgusEvent) -> None:
+        """Rebuild lesson state deterministically from a lessons event."""
+        if event.event_type in {"lesson.created", "lesson.flagged_poison"}:
+            lesson = Lesson.model_validate(event.payload)
+            vec = deterministic_embed(f"{lesson.title} {lesson.summary}", dim=self.vector_dim)
+            with self._lock:
+                self._lessons[lesson.id] = lesson
+                self._vectors[lesson.id] = vec
+                if event.change_id:
+                    self._seen_outcomes.add((lesson.repo, event.change_id, lesson.outcome.value))
+        elif event.event_type == "lesson.approved":
+            with self._lock:
+                known = self._lessons.get(str(event.payload.get("lesson_id")))
+                if known is not None and not known.flagged_poison:
+                    known.verified = True
+                    known.needs_human_review = False
+
+    def all_lessons(self) -> list[Lesson]:
+        """Every lesson, including those hidden from agents until a person approves them."""
+        with self._lock:
+            return list(self._lessons.values())
+
     def search_lessons(
         self,
         query: str,
@@ -150,7 +172,8 @@ class LessonsMemory:
                 continue
             if repo and lesson.repo != repo:
                 continue
-            if area_set and not (area_set & set(lesson.areas)):
+            # A lesson with no recorded area may still apply, so only skip known mismatches.
+            if area_set and lesson.areas and not (area_set & set(lesson.areas)):
                 continue
             vec = vectors[lid]
             sim = max(0.0, cosine_similarity(q_vec, vec))

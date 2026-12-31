@@ -16,7 +16,14 @@ dependencies = [
     "pyyaml>=6.0,<7.0",
     "structlog>=24.1,<26.0",
     "confluent-kafka>=2.4,<3.0",
+    "python-dotenv>=1.0,<2.0",
 ]
+
+[project.scripts]
+argus = "argus.cli:run"
+
+[project.entry-points."argus.server"]
+stdio = "argus.server:serve"
 
 [project.optional-dependencies]
 dev = [
@@ -40,6 +47,7 @@ packages = [
     "scanners",
     "graphs",
     "audit",
+    "argus",
 ]
 
 [build-system]

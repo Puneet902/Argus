@@ -37,7 +37,9 @@ class ProviderAdapter:
             )
         return key or "ollama-local"
 
-    def _post(self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    def _post(
+        self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float
+    ) -> dict[str, Any]:
         try:
             if self._client is not None:
                 resp = self._client.post(url, headers=headers, json=payload, timeout=timeout)
@@ -98,7 +100,13 @@ class ProviderAdapter:
         return ModelResponse(content=content, usage=usage, raw=raw)
 
     def _call_openai_compat(
-        self, model: str, prompt: str, system: str, temperature: float, max_tokens: int, timeout: float
+        self,
+        model: str,
+        prompt: str,
+        system: str,
+        temperature: float,
+        max_tokens: int,
+        timeout: float,
     ) -> tuple[str, int, int, dict[str, Any]]:
         api_key = self._get_api_key()
         messages: list[dict[str, str]] = []
@@ -108,18 +116,36 @@ class ProviderAdapter:
         data = self._post(
             f"{self.config.base_url.rstrip('/')}/chat/completions",
             {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens},
+            {
+                "model": model,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            },
             timeout,
         )
         try:
             content = str(data["choices"][0]["message"]["content"])
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(f"Malformed OpenAI-compatible response from {self.config.name}") from exc
+            raise ProviderError(
+                f"Malformed OpenAI-compatible response from {self.config.name}"
+            ) from exc
         usage = data.get("usage") or {}
-        return content, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)), data
+        return (
+            content,
+            int(usage.get("prompt_tokens", 0)),
+            int(usage.get("completion_tokens", 0)),
+            data,
+        )
 
     def _call_anthropic(
-        self, model: str, prompt: str, system: str, temperature: float, max_tokens: int, timeout: float
+        self,
+        model: str,
+        prompt: str,
+        system: str,
+        temperature: float,
+        max_tokens: int,
+        timeout: float,
     ) -> tuple[str, int, int, dict[str, Any]]:
         api_key = self._get_api_key()
         payload: dict[str, Any] = {
@@ -132,7 +158,11 @@ class ProviderAdapter:
             payload["system"] = system
         data = self._post(
             f"{self.config.base_url.rstrip('/')}/messages",
-            {"x-api-key": api_key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
+            {
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "Content-Type": "application/json",
+            },
             payload,
             timeout,
         )
@@ -144,7 +174,13 @@ class ProviderAdapter:
         return content, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)), data
 
     def _call_google(
-        self, model: str, prompt: str, system: str, temperature: float, max_tokens: int, timeout: float
+        self,
+        model: str,
+        prompt: str,
+        system: str,
+        temperature: float,
+        max_tokens: int,
+        timeout: float,
     ) -> tuple[str, int, int, dict[str, Any]]:
         api_key = self._get_api_key()
         payload: dict[str, Any] = {

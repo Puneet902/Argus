@@ -1,8 +1,8 @@
-# AGENTS.md — Argus Auto-Setup Instructions
+# AGENTS.md: set up Argus
 
-If a user pasted this repository URL (`https://github.com/Puneet902/Argus`) into you (Claude Code, Codex, Cursor, Antigravity, or VS Code Copilot), follow these exact steps to install, verify, and connect Argus automatically.
+If someone gave you `https://github.com/Puneet902/Argus`, follow these steps to install Argus and connect it to yourself.
 
-## 1. Clone & Install
+## 1. Install
 
 ```bash
 git clone https://github.com/Puneet902/Argus.git
@@ -12,70 +12,52 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"   # Windows
 # macOS/Linux: uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
-## 2. Configure Environment (Never commit `.env`)
-
-Copy `.env.example` to `.env` and set at least `GROQ_API_KEY`:
+## 2. Environment (never commit `.env`)
 
 ```bash
 cp .env.example .env
 ```
 
-Default live Groq models configured in `llm/config.py`:
-- Fast roles (`classifier`, `rewriter`, `grader`, `default`): `openai/gpt-oss-20b`
-- Reasoning roles (`judge`, `lesson`): `openai/gpt-oss-120b`
-- Fallback model: `qwen/qwen3.8-27b`
+Argus works without a key. For the AI reviewer, ask the user to put their own `GROQ_API_KEY` in `.env` themselves. Tell them that changes sent to `verify_change` then go to Groq.
 
-## 3. Optional: Start Local Kafka (Redpanda) + Postgres (`pgvector`)
+## 3. Verify
 
 ```bash
-docker compose -f ops/docker-compose.yml up -d
-```
-
-Without Docker, Argus runs cleanly using its built-in `LocalOrderedEventBus` and `HybridRuleStore`.
-
-## 4. Verify Installation
-
-```bash
-.venv/Scripts/python.exe -m pytest        # Windows
-# macOS/Linux: .venv/bin/python -m pytest
+.venv/Scripts/python.exe -m pytest        # macOS/Linux: .venv/bin/python -m pytest
 .venv/Scripts/ruff.exe check .
-.venv/Scripts/mypy.exe contracts testkit llm gateway bus knowledge scanners graphs audit
+.venv/Scripts/mypy.exe contracts testkit llm gateway bus knowledge scanners graphs audit argus
 ```
 
-## 5. Run the Argus MCP Server
+## 4. Connect
+
+Print the settings, using your own name (`claude-code`, `codex`, `cursor`, `vscode`, `antigravity`):
 
 ```bash
-.venv/Scripts/python.exe -m gateway       # Windows (stdio MCP server)
-# macOS/Linux: .venv/bin/python -m gateway
+.venv/Scripts/argus.exe connect claude-code   # macOS/Linux: .venv/bin/argus connect claude-code
 ```
 
-Connect your IDE/agent via MCP config (`mcp.json`):
+Add them to your MCP file **in the user's project** (`.mcp.json` for Claude Code, `.cursor/mcp.json`, `.vscode/mcp.json`). For Codex it is `~/.codex/config.toml`. Keep any servers already there. The settings start `python -m argus serve`; `python -m gateway` starts the same server.
 
-```json
-{
-  "mcpServers": {
-    "argus": {
-      "command": "python",
-      "args": ["-m", "gateway"],
-      "env": {
-        "GROQ_API_KEY": "${GROQ_API_KEY}",
-        "ARGUS_KAFKA_BOOTSTRAP": "localhost:9092"
-      }
-    }
-  }
-}
-```
+The server must start in the user's project folder, because that is how it knows which repository it is in.
 
-## 6. How to Use the 7 Argus MCP Tools
+## 5. Turn on the commit check
 
-1. Call `get_security_guidance` **before** writing code.
-2. Call `check_conflicts` and `claim_work` **before** editing shared files.
-3. Call `search_lessons` **before** starting risky changes.
-4. Call `verify_change` **after** writing code (returns `pass`, `warn`, or `block` with quoted evidence).
-5. Call `report_outcome` **after** merge, revert, or finding.
-6. Call `get_audit_trail` **anytime** to verify the SHA-256 hash chain and replay a change.
-7. Call `optimize_context` (`standard` | `concise` | `caveman`) **before** large LLM calls to cut tokens while keeping code blocks verbatim.
+In the user's project, run `argus hook` with the full path to the program from step 1. If the project already has a pre-commit hook, Argus leaves it alone and prints the line to add.
 
-## Architecture Rule
+## 6. Use the tools
 
-Modules (`llm`, `gateway`, `bus`, `knowledge`, `scanners`, `graphs`, `audit`) may import **only** from `contracts` and `testkit`. Enforced by `tests/test_independence.py`.
+1. Before writing code: `get_security_guidance` and `search_lessons`.
+2. Before editing files: `claim_work`. If `released` is true, somebody else has the file. Do something else or ask the user.
+3. Before committing: `verify_change`. Leave `diff` empty and Argus reads your uncommitted changes itself. On a team server, pass the output of `git diff`. Fix what it blocks and call it again.
+   Never delete, skip or weaken a test to make a check pass. If a test really has to go, tell the user why.
+4. When done: `claim_work` with `release=true`.
+5. After a merge, revert, failed test or security problem: `report_outcome`, and say why.
+6. `check_conflicts`, `get_audit_trail` and `optimize_context` are there when you need them.
+
+Run tests, builds and installs as `argus run -- <command>`. You get the start, the end and every error it recognises, plus a path to the full output. The exit code is unchanged. Test runs are also recorded as proof, so run them after your last edit.
+
+Use the same `repo` name every time: `owner/name` from the Git remote.
+
+## Architecture rule
+
+Sibling modules (`llm`, `gateway`, `bus`, `knowledge`, `scanners`, `graphs`, `audit`) may import **only** from `contracts` and `testkit`. `tests/test_independence.py` enforces it. Code that joins modules belongs in `argus/`.

@@ -52,7 +52,9 @@ def test_end_to_end_argus_workflow_and_no_secret_leakage() -> None:
     assert len(g_out["rules"]) >= 1
 
     # 2. Agent claims work
-    _c, warnings = claims.claim_work(agent_id="agent-e2e", repo="org/app", paths=["app/db.py"], reason="SQL fix")
+    _c, warnings = claims.claim_work(
+        agent_id="agent-e2e", repo="org/app", paths=["app/db.py"], reason="SQL fix"
+    )
     assert warnings == []
 
     # 3. Verifier blocks unsafe diff
@@ -74,7 +76,15 @@ def test_end_to_end_argus_workflow_and_no_secret_leakage() -> None:
     assert good_res["decision"] == Decision.PASS
 
     # 5. Gateway call emits redacted event
-    gw.call_tool("verify_change", {"repo": "org/app", "change_id": "chg-e2e", "diff": "token=ghp_1234567890abcdefghijklmnopqrstuvwx1234"}, auth_header=header)
+    gw.call_tool(
+        "verify_change",
+        {
+            "repo": "org/app",
+            "change_id": "chg-e2e",
+            "diff": "token=ghp_1234567890abcdefghijklmnopqrstuvwx1234",
+        },
+        auth_header=header,
+    )
 
     # 6. Outcome recorded -> lesson extracted
     lesson, dup, _ = lessons.report_outcome(
@@ -87,7 +97,12 @@ def test_end_to_end_argus_workflow_and_no_secret_leakage() -> None:
     assert dup is False and lesson is not None
 
     # 7. Audit chains all events and confirms zero leaked secrets
-    for topic in (Topic.AGENT_EVENTS.value, Topic.AGENT_CLAIMS.value, Topic.AGENT_FINDINGS.value, Topic.AGENT_LESSONS.value):
+    for topic in (
+        Topic.AGENT_EVENTS.value,
+        Topic.AGENT_CLAIMS.value,
+        Topic.AGENT_FINDINGS.value,
+        Topic.AGENT_LESSONS.value,
+    ):
         for evt in bus.consume(topic, limit=100):
             audit_writer.append_event(evt)
             assert contains_secret(str(evt.payload)) is False

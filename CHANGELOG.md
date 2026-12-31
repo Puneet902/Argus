@@ -2,6 +2,41 @@
 
 All notable changes to **Argus** will be documented in this file.
 
+## [Unreleased]
+### Added
+- The `argus` package and command: `check`, `hook`, `learn`, `lessons`, `claims`, `log`, `connect` and `serve`.
+- All eight MCP tools now do real work. Agents on one computer share claims, lessons and history in SQLite.
+- Commit check, GitHub pull request check (`action.yml`), and lessons read from `git revert`.
+- More checks: written-in passwords, disabled token checks, string-built SQL, `os.system`, Stripe, Slack and Google keys.
+- Team server (`argus serve --team`) with a token for each agent, and `argus team` to manage them.
+- Token saving: `argus run` shortens command output, agents are asked for shorter replies, and `argus saved` counts it.
+- `verify_change` can read uncommitted changes itself, so agents no longer type out the diff.
+- `argus claims --release` to free files after an agent crashes.
+- Proof that tests passed: `argus run` records test results with a fingerprint of the code, and every check says whether they passed on exactly this code.
+- Warns when a change removes, skips or empties tests, hides errors or switches off checks.
+- Looks up newly added packages on PyPI and npm. Made-up names are blocked and brand-new packages get a warning.
+- `argus watch` follows every agent live. With `ARGUS_KAFKA_BOOTSTRAP` set, events also stream to Kafka, so you can watch every computer and connect your own tools.
+- 17 more checks: string-built SQL in any variable and in JavaScript, Go, Java and PHP, web input used as a path, address, command or template, guessable tokens, open CORS, switched-off server checks, database passwords in addresses, and more.
+### Fixed
+- The Kafka client reported success for events that were never delivered.
+- Unsafe code split over several lines was missed.
+- Stripe and Slack keys, login tokens and database passwords were not removed before text went to the AI reviewer.
+- Code examples in Markdown and text files blocked commits.
+- `argus connect codex` printed JSON, which Codex can't read. It now prints TOML.
+- `.gitattributes` could hide code from the commit check.
+- One very long line could freeze a check for 20 seconds.
+- The monthly AI limit ignored its setting and started again in every session.
+- A damaged history file caused a crash. It now says what to do.
+- A dead AI provider was retried at every step, and the reason was hidden.
+- A long-running server kept every guidance request in memory.
+- `python -m gateway` served canned answers, so every change passed.
+- A crashed scanner, a diff without headers, or an odd line break could look like a pass.
+- `claim_work` accepted another agent's claim id. Claiming a folder did not cover the files in it.
+- False alarms on `model.eval()`, long names containing `sk-`, and hashes marked as not for security.
+### Changed
+- MCP answers leave out empty and internal fields. The audit trail is still complete.
+- Secrets are removed from prompts before they are sent to an AI provider.
+
 ## [0.1.0] - 2026-12-31
 ### Added
 - Milestone 0: Research report, architecture spec, decisions log, and progress tracker.

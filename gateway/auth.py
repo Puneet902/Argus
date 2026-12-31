@@ -47,7 +47,9 @@ class TokenStore:
             )
         return raw
 
-    def register_raw(self, agent_id: str, raw_token: str, *, ttl_seconds: int | None = None) -> None:
+    def register_raw(
+        self, agent_id: str, raw_token: str, *, ttl_seconds: int | None = None
+    ) -> None:
         """Register an externally supplied token by storing only its SHA-256 hash."""
         digest = hash_token(raw_token)
         now = datetime.now(UTC)
@@ -84,17 +86,21 @@ class TokenStore:
             raise AuthError("Malformed Authorization header. Expected Bearer <token>.")
         return self.verify_raw(parts[1].strip())
 
+    def records(self) -> dict[str, TokenRecord]:
+        """Known tokens by hash. Stores that keep tokens elsewhere override this."""
+        with self._lock:
+            return dict(self._tokens)
+
     def verify_raw(self, raw_token: str) -> str:
         if not raw_token or len(raw_token) > 512:
             raise AuthError("Invalid token.")
         candidate = hash_token(raw_token)
         now = datetime.now(UTC)
         matched: TokenRecord | None = None
-        with self._lock:
-            for stored_hash, rec in self._tokens.items():
-                if hmac.compare_digest(candidate, stored_hash):
-                    matched = rec
-                    break
+        for stored_hash, rec in self.records().items():
+            if hmac.compare_digest(candidate, stored_hash):
+                matched = rec
+                break
         if matched is None:
             raise AuthError("Invalid token.")
         if matched.revoked:

@@ -24,7 +24,9 @@ def validate_rules(raw_rules: Sequence[SecurityRule | dict[str, object]]) -> lis
         if not rule.source_url.startswith(("https://", "http://")):
             raise ContractValidationError(f"Rule {rule.id} has invalid source URL")
         if rule.bad_example.strip() == rule.good_example.strip():
-            raise ContractValidationError(f"Rule {rule.id} bad_example and good_example must differ")
+            raise ContractValidationError(
+                f"Rule {rule.id} bad_example and good_example must differ"
+            )
         seen_ids.add(rule.id)
         validated.append(rule)
     return validated

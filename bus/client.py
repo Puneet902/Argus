@@ -66,15 +66,26 @@ class KafkaEventBus(EventBus):
         validated = validate_event_dict(event.model_dump())
         payload = json.dumps(validated.model_dump(mode="json")).encode("utf-8")
         if len(payload) > self.max_message_bytes:
-            raise BusError(f"Event exceeds max message size ({len(payload)} > {self.max_message_bytes})")
+            raise BusError(
+                f"Event exceeds max message size ({len(payload)} > {self.max_message_bytes})"
+            )
         key = validated.partition_key().encode("utf-8")
         producer = self._get_producer()
 
         last_err: Exception | None = None
         for attempt in range(self.max_retries + 1):
             try:
-                producer.produce(topic=topic, key=key, value=payload)
+                problems: list[Any] = []
+                producer.produce(
+                    topic=topic,
+                    key=key,
+                    value=payload,
+                    on_delivery=lambda err, _msg, seen=problems: seen.append(err),
+                )
                 producer.flush(timeout=5)
+                # `flush` does not raise: without a confirmation the event was not delivered.
+                if not problems or problems[0] is not None:
+                    raise BusError(str(problems[0]) if problems else "no confirmation from Kafka")
                 return validated.event_id
             except Exception as exc:
                 last_err = exc
@@ -121,7 +132,9 @@ class LocalOrderedEventBus(EventBus):
         validated = validate_event_dict(event.model_dump())
         encoded = json.dumps(validated.model_dump(mode="json")).encode("utf-8")
         if len(encoded) > self.max_message_bytes:
-            raise BusError(f"Event exceeds max message size ({len(encoded)} > {self.max_message_bytes})")
+            raise BusError(
+                f"Event exceeds max message size ({len(encoded)} > {self.max_message_bytes})"
+            )
         with self._lock:
             if validated.event_id not in self._seen_ids:
                 self._topics[topic].append(validated)

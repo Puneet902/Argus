@@ -167,9 +167,7 @@ class ModelRouter(ModelClient):
         max_tokens: int = 1024,
     ) -> tuple[T, ModelResponse]:
         schema_json = json.dumps(schema.model_json_schema())
-        enriched = (
-            f"{prompt}\n\nRespond with ONLY valid JSON matching this schema:\n{schema_json}"
-        )
+        enriched = f"{prompt}\n\nRespond with ONLY valid JSON matching this schema:\n{schema_json}"
         resp = self.complete(
             enriched, system=system, role=role, temperature=temperature, max_tokens=max_tokens
         )

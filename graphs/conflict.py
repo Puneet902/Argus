@@ -66,7 +66,11 @@ class ClaimManager:
                 if exclude_agent_id and claim.agent_id == exclude_agent_id:
                     continue
                 for claimed in claim.paths:
-                    if req_path == claimed:
+                    if (
+                        req_path == claimed
+                        or req_path.startswith(f"{claimed}/")
+                        or claimed.startswith(f"{req_path}/")
+                    ):
                         warnings.append(
                             ConflictWarning(
                                 path=req_path,
@@ -107,8 +111,12 @@ class ClaimManager:
         cid = claim_id or f"clm_{uuid4().hex[:12]}"
         exp = ts + timedelta(seconds=ttl_seconds)
 
-        warnings = [] if release else self.check_conflicts(
-            repo=repo, paths=norm_paths, exclude_agent_id=agent_id, now=ts
+        warnings = (
+            []
+            if release
+            else self.check_conflicts(
+                repo=repo, paths=norm_paths, exclude_agent_id=agent_id, now=ts
+            )
         )
 
         claim = Claim(

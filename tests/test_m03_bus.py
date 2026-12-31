@@ -42,7 +42,9 @@ def test_consumer_retry_dlt_and_idempotent_replay() -> None:
             raise RuntimeError("boom")
         seen.append(evt.event_id)
 
-    consumer = BaseEventConsumer(bus, topic=Topic.AGENT_EVENTS.value, handler=handler, max_retries=1)
+    consumer = BaseEventConsumer(
+        bus, topic=Topic.AGENT_EVENTS.value, handler=handler, max_retries=1
+    )
     assert consumer.drain() == 1
     assert consumer.dead_lettered == 1
     assert seen == [good.event_id]

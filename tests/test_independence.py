@@ -24,5 +24,7 @@ def test_modules_only_import_contracts_and_testkit() -> None:
                     imported = [node.module.split(".")[0]]
                 for top in imported:
                     if top in ISOLATED_MODULES and top != mod:
-                        violations.append(f"{py_file.relative_to(ROOT)} imports forbidden sibling '{top}'")
+                        violations.append(
+                            f"{py_file.relative_to(ROOT)} imports forbidden sibling '{top}'"
+                        )
     assert not violations, "Independence violations:\n" + "\n".join(violations)

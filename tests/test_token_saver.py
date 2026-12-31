@@ -24,8 +24,14 @@ def test_token_saver_reduces_tokens_and_preserves_code_verbatim() -> None:
 
     assert res_concise.saved_tokens > 0
     assert res_caveman.saved_tokens >= res_concise.saved_tokens
-    assert 'cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))' in res_concise.compressed_text
-    assert 'cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))' in res_caveman.compressed_text
+    assert (
+        'cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))'
+        in res_concise.compressed_text
+    )
+    assert (
+        'cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))'
+        in res_caveman.compressed_text
+    )
     assert "CAVEMAN MODE" in res_caveman.system_directive
 
 

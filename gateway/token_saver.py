@@ -128,8 +128,7 @@ def compress_context(
     if preserve_code:
         parts = _FENCE_SPLIT_RE.split(text)
         processed = [
-            part if part.startswith("`") else _compress_prose(part, mode)
-            for part in parts
+            part if part.startswith("`") else _compress_prose(part, mode) for part in parts
         ]
         merged = "".join(processed)
     else:

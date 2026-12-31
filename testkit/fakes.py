@@ -229,7 +229,9 @@ class FakeModelClient(ModelClient):
 class FakeStaticScanner(StaticScanner):
     """In-memory StaticScanner returning preset findings."""
 
-    def __init__(self, *, name: str = "fake-scanner", findings: list[StaticFinding] | None = None) -> None:
+    def __init__(
+        self, *, name: str = "fake-scanner", findings: list[StaticFinding] | None = None
+    ) -> None:
         self._name = name
         self._findings = list(findings or [])
 

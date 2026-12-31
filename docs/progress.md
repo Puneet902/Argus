@@ -14,10 +14,10 @@
 | 9 | Audit trail (hash chain, verifier, replay API) | Done | SHA-256 chain writer, tamper detector (edit/delete/reorder), append-only JSONL store, 10,000-record verified |
 | 10 | Hardening | Done | 52-payload prompt injection library, secret redaction across events, token rotation/revocation, rate limits, CI workflow |
 | 11 | Evaluation & demo | In progress | AI evals included in `pytest` (`-m eval`); full live-LLM benchmark ready when API keys are supplied |
-| 12 | Dashboard | Pending | Next optional release (Release 3) |
+| 12 | Website | Done | Static site in `dashboard/` |
+| 13 | Assembled program | Done | `argus` package: real handlers for all 8 tools, shared SQLite history, commit hook, GitHub check, lessons from reverts |
+| 14 | Robustness and teams | Done | Hostile input, damaged files, dead providers, shared AI budget, team server over HTTP |
 
-## Verification Summary (2026-12-31)
-- `pytest --cov`: **34 passed**, **86% total coverage**
-- `ruff check .`: passing
-- `mypy --strict`: passing across all 9 packages (41 source files)
-- Module independence (`tests/test_independence.py`): passing
+## Verification
+
+CI runs `ruff`, `mypy --strict` and `pytest` with at least 80% coverage. `tests/test_m13_argus_app.py` starts real servers, connects a real MCP client and makes real Git commits.

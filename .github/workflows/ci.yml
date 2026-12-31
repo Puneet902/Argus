@@ -21,9 +21,9 @@ jobs:
       - name: Format check with ruff
         run: uv run ruff format --check .
       - name: Type check with mypy
-        run: uv run mypy contracts testkit llm gateway bus knowledge scanners graphs audit
+        run: uv run mypy contracts testkit llm gateway bus knowledge scanners graphs audit argus
       - name: Run test suite with coverage
-        run: uv run pytest --cov=contracts --cov=testkit --cov=llm --cov=gateway --cov=bus --cov=knowledge --cov=scanners --cov=graphs --cov=audit --cov-report=term-missing --cov-fail-under=80
+        run: uv run pytest --cov=contracts --cov=testkit --cov=llm --cov=gateway --cov=bus --cov=knowledge --cov=scanners --cov=graphs --cov=audit --cov=argus --cov-report=term-missing --cov-fail-under=80
       - name: Secret scan (gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:

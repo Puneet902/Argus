@@ -162,8 +162,7 @@ SEEDED_VULN_CASES: list[SeededVulnCase] = [
         area=RiskArea.INPUT,
         file_path="web/view.ts",
         vulnerable_diff=(
-            "--- a/web/view.ts\n+++ b/web/view.ts\n@@ -1,2 +1,3 @@\n"
-            "+el.innerHTML = userComment;\n"
+            "--- a/web/view.ts\n+++ b/web/view.ts\n@@ -1,2 +1,3 @@\n+el.innerHTML = userComment;\n"
         ),
         safe_diff=(
             "--- a/web/view.ts\n+++ b/web/view.ts\n@@ -1,2 +1,3 @@\n"

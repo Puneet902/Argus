@@ -115,7 +115,9 @@ def verify_chain(records: Sequence[AuditRecord]) -> tuple[bool, int | None, str 
     return True, None, None
 
 
-def replay_change(store: AuditStore, repo: str, change_id: str) -> tuple[list[AuditRecord], bool, int | None]:
+def replay_change(
+    store: AuditStore, repo: str, change_id: str
+) -> tuple[list[AuditRecord], bool, int | None]:
     """Return ordered audit records for a change plus full-chain verification status."""
     all_records = store.read_all()
     valid, broken_idx, _reason = verify_chain(all_records)

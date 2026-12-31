@@ -13,38 +13,386 @@ from contracts.domain import RiskArea, Severity, StaticFinding
 from contracts.errors import ScannerError
 from contracts.interfaces import StaticScanner
 
+# What a web request sends in: never safe to use as a path, an address or code.
+_REQ = (
+    r"(?:\brequest\.(?:args|form|values|json|GET|POST|params|query_params|get_json\()"
+    r"|\breq(?:uest)?\.(?:query|params|body)\b)"
+)
+# A SQL statement up to a place where a value goes, such as `SELECT .. FROM t WHERE id =`.
+_VERB = r"\b(?:SELECT\s[^;]{1,200}?\sFROM|INSERT\s+INTO|UPDATE\s[^;]{1,80}?\sSET|DELETE\s+FROM)\b"
+_VALUE = r"(?:=|<|>|\bLIKE|\bVALUES\s*\()\s*"
+
+
+def _sql(inside: str) -> str:
+    return rf"{inside}{{0,60}}?{_VERB}{inside}{{0,400}}?{_VALUE}"
+
+
+_SQL_BUILT = "|".join(
+    (
+        # Python f-string, JavaScript template, C# and PHP interpolation
+        r"\b(?:f|rf|fr)(\"\"\"|\"|')" + _sql(r"(?:(?!\1).)") + r"['\"%]{0,2}\{(?!\{)",
+        r"(?<![\w.])`" + _sql(r"[^`]") + r"['\"%]{0,2}\$\{",
+        r"\$\"" + _sql(r"[^\"]") + r"['%]{0,2}\{",
+        r"\"" + _sql(r"[^\"]") + r"['%]{0,2}\{?\$[a-z_]",
+        # "..." + name, and PHP's "..." . $name
+        r"(\"|')" + _sql(r"(?:(?!\2).)") + r"['\"%]{0,2}\2\s*(?:\+|\.\s*\$)",
+        # "...%s" % name, "...{}".format(name) and Go's Sprintf("...%s", name)
+        r"(\"|')" + _sql(r"(?:(?!\3).)") + r"['\"]?(?:%s|\{\w{0,40}\})"
+        r"(?:(?!\3).){0,200}\3\s*(?:%\s*[\w(]|\.format\()",
+        r"Sprintf\(\s*[\"`]" + _sql(r"[^\"`]") + r"['%]{0,2}%[svq]",
+    )
+)
+
 _CODE_PATTERNS: tuple[tuple[str, re.Pattern[str], Severity, RiskArea, str], ...] = (
-    ("PY-SQLI", re.compile(r"\.execute\(\s*f['\"]"), Severity.CRITICAL, RiskArea.INPUT,
-     "Possible SQL injection via f-string passed to execute()."),
-    ("PY-CMD", re.compile(r"subprocess\.(?:run|Popen|call)\(.*shell\s*=\s*True"), Severity.CRITICAL, RiskArea.INPUT,
-     "Command injection risk: avoid shell=True in subprocess calls."),
-    ("PY-EVAL", re.compile(r"\beval\s*\("), Severity.CRITICAL, RiskArea.INPUT,
-     "Unsafe eval() call can execute arbitrary code."),
-    ("PY-YAML", re.compile(r"yaml\.load\((?!.*SafeLoader)"), Severity.CRITICAL, RiskArea.DESERIALIZATION,
-     "Unsafe yaml.load(); use yaml.safe_load() instead."),
-    ("PY-PICKLE", re.compile(r"pickle\.loads?\("), Severity.CRITICAL, RiskArea.DESERIALIZATION,
-     "Unsafe pickle deserialization on potentially untrusted data."),
-    ("PY-MD5", re.compile(r"hashlib\.(?:md5|sha1)\("), Severity.HIGH, RiskArea.CRYPTO,
-     "Weak hash algorithm (MD5/SHA-1); use SHA-256 or Argon2."),
-    ("TS-XSS", re.compile(r"\.innerHTML\s*="), Severity.HIGH, RiskArea.INPUT,
-     "XSS risk: avoid assigning untrusted strings to innerHTML."),
-    ("NET-TLS", re.compile(r"verify\s*=\s*False"), Severity.CRITICAL, RiskArea.NETWORK,
-     "TLS certificate verification is disabled (verify=False)."),
-    ("TS-EXEC", re.compile(r"\bexec\(\s*`"), Severity.CRITICAL, RiskArea.INPUT,
-     "Command injection risk: interpolated template string passed to exec()."),
+    (
+        "PY-SQLI",
+        re.compile(
+            r"\.execute(?:many|script)?\(\s*(?:[rR]?[fF][rR]?['\"]|(['\"])(?:(?!\1).)*\1\s*(?:%|\+|\.format\())"
+        ),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "SQL built from a string; pass values as query parameters instead.",
+    ),
+    (
+        "PY-CMD",
+        re.compile(
+            r"subprocess\.(?:run|Popen|call|check_call|check_output)\(.{0,400}?shell\s*=\s*True"
+        ),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "Command injection risk: avoid shell=True in subprocess calls.",
+    ),
+    (
+        "PY-EVAL",
+        re.compile(r"(?<![\w.])eval\s*\("),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "Unsafe eval() call can execute arbitrary code.",
+    ),
+    (
+        "PY-YAML",
+        re.compile(r"yaml\.load\((?!.*SafeLoader)"),
+        Severity.CRITICAL,
+        RiskArea.DESERIALIZATION,
+        "Unsafe yaml.load(); use yaml.safe_load() instead.",
+    ),
+    (
+        "PY-PICKLE",
+        re.compile(r"\b(?:c?[pP]ickle|marshal|dill)\.loads?\("),
+        Severity.CRITICAL,
+        RiskArea.DESERIALIZATION,
+        "Unsafe pickle deserialization on potentially untrusted data.",
+    ),
+    (
+        "PY-MD5",
+        re.compile(r"hashlib\.(?:md5|sha1)\((?!.*usedforsecurity\s*=\s*False)"),
+        Severity.HIGH,
+        RiskArea.CRYPTO,
+        "Weak hash algorithm (MD5/SHA-1); use SHA-256 or Argon2.",
+    ),
+    (
+        "TS-XSS",
+        re.compile(
+            r"\.insertAdjacentHTML\(|\.(?:inner|outer)HTML\s*\+?=(?!=)(?!\s*(['\"])[^'\"]*\1\s*;?\s*$)"
+        ),
+        Severity.HIGH,
+        RiskArea.INPUT,
+        "XSS risk: avoid putting untrusted strings into the page as HTML.",
+    ),
+    (
+        "NET-TLS",
+        re.compile(r"verify\s*=\s*False"),
+        Severity.CRITICAL,
+        RiskArea.NETWORK,
+        "TLS certificate verification is disabled (verify=False).",
+    ),
+    (
+        "TS-EXEC",
+        re.compile(r"\bexec(?:Sync)?\(\s*(?:`|(['\"])(?:(?!\1).){0,300}\1\s*\+)"),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "Command injection risk: text is joined into a command passed to exec().",
+    ),
+    (
+        "PY-SYSTEM",
+        re.compile(
+            r"\bos\.(?:system|popen)\(\s*(?:[fF]['\"]|[^'\")]|['\"][^'\"]*['\"]\s*(?:%|\+|\.format))"
+        ),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "Command injection risk: use subprocess.run() with a list of arguments.",
+    ),
+    (
+        "JWT-VERIFY",
+        re.compile(r"['\"]?verify_(?:exp|signature|aud|iss)['\"]?\s*[:=]\s*(?:False|false)\b"),
+        Severity.CRITICAL,
+        RiskArea.AUTH,
+        "A login token check is switched off, so expired or forged tokens are accepted.",
+    ),
+    (
+        "JWT-NONE",
+        re.compile(r"algorithms?['\"]?\s*[:=]\s*\[?\s*['\"]none['\"]", re.I),
+        Severity.CRITICAL,
+        RiskArea.AUTH,
+        "The 'none' algorithm accepts login tokens without a signature.",
+    ),
+    (
+        "TS-TLS",
+        re.compile(
+            r"rejectUnauthorized['\"]?\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED['\"\]]*\s*=\s*['\"]?0"
+        ),
+        Severity.CRITICAL,
+        RiskArea.NETWORK,
+        "TLS certificate verification is disabled.",
+    ),
+    (
+        "TS-REACT-HTML",
+        re.compile(r"dangerouslySetInnerHTML"),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "XSS risk: make sure this HTML is sanitized before it is rendered.",
+    ),
+    (
+        "PY-DEBUG",
+        re.compile(r"\.run\([^)]{0,300}?\bdebug\s*=\s*True|^\s*DEBUG\s*=\s*True\b"),
+        Severity.MEDIUM,
+        RiskArea.CONFIG,
+        "Debug mode shows internal errors to users; turn it off in production.",
+    ),
+    (
+        "SQL-BUILT",
+        re.compile(_SQL_BUILT, re.I),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "A value is written straight into SQL; pass it as a query parameter instead.",
+    ),
+    (
+        "USER-CODE",
+        re.compile(r"(?<![\w.])(?:exec|eval|execSync|spawn|Function)\s*\([^)]{0,80}?" + _REQ),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "Text from a web request is run as code or a command.",
+    ),
+    (
+        "USER-PATH",
+        re.compile(
+            r"(?<!\w)(?:open|send_file|sendFile|readFile|readFileSync|createReadStream)\("
+            r"(?![^\n]{0,200}(?:secure_filename|basename|safe_join))[^)]{0,120}?" + _REQ
+        ),
+        Severity.HIGH,
+        RiskArea.INPUT,
+        "A file path comes from a web request, so a visitor could read other files.",
+    ),
+    (
+        "USER-URL",
+        re.compile(
+            r"(?:\b(?:requests|httpx|axios)\.(?:get|post|put|patch|head|delete)|\burlopen|(?<![\w.])fetch|\baxios)"
+            r"\(\s*(?:url\s*=\s*)?" + _REQ
+        ),
+        Severity.HIGH,
+        RiskArea.NETWORK,
+        "The server opens an address from a web request; allow only addresses you trust.",
+    ),
+    (
+        "USER-TEMPLATE",
+        re.compile(r"\brender_template_string\(\s*(?:[fF]['\"]|" + _REQ + ")"),
+        Severity.CRITICAL,
+        RiskArea.INPUT,
+        "Text from a user becomes a template, which can run code on the server.",
+    ),
+    (
+        "USER-REDIRECT",
+        re.compile(r"\bredirect\(\s*" + _REQ),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "This sends visitors to an address taken from the request; check it first.",
+    ),
+    (
+        "CORS-ANY",
+        re.compile(
+            r"origins?['\"]?\s*[:=]\s*\[?\s*['\"]\*['\"].{0,200}?credentials['\"]?\s*[:=]\s*true"
+            r"|credentials['\"]?\s*[:=]\s*true.{0,200}?origins?['\"]?\s*[:=]\s*\[?\s*['\"]\*",
+            re.I,
+        ),
+        Severity.HIGH,
+        RiskArea.CONFIG,
+        "Any website may call this with the visitor's login; list the sites you trust.",
+    ),
+    (
+        "TLS-OFF",
+        re.compile(
+            r"\b_create_unverified_context\b|\bcheck_hostname\s*=\s*False|(?<![=!])=\s*ssl\.CERT_NONE"
+            r"|\bInsecureSkipVerify\s*:\s*true|\bAutoAddPolicy\b|StrictHostKeyChecking[= ]no\b"
+        ),
+        Severity.HIGH,
+        RiskArea.NETWORK,
+        "The identity of the server is not checked.",
+    ),
+    (
+        "WEAK-RANDOM",
+        re.compile(
+            r"(?:token|secret|password|passwd|otp|session_?id|api_?key|nonce|csrf|salt)\s*(?::\s*\w+\s*)?=(?!=)"
+            r"[^=\n]{0,120}?(?:\brandom\.(?:choices?|randint|random|randrange|getrandbits|sample)\(|Math\.random\()",
+            re.I,
+        ),
+        Severity.MEDIUM,
+        RiskArea.CRYPTO,
+        "These random values can be guessed; use `secrets` or `crypto` for tokens.",
+    ),
+    (
+        "DYNAMIC-CODE",
+        re.compile(r"(?<![\w.])exec\s*\(\s*(?!['\"`)\s])|\bnew\s+Function\((?!\s*\))"),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "This runs text as code or a command; make sure no user can change it.",
+    ),
+    (
+        "JS-WRITE",
+        re.compile(r"\bdocument\.write(?:ln)?\(\s*(?!['\"][^'\"]*['\"]\s*\))"),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "document.write can run scripts from untrusted text; set textContent instead.",
+    ),
+    (
+        "PY-TAR",
+        re.compile(r"\btar\w*(?:\.open\([^)]{0,200}\))?\.extractall\((?![^)]{0,200}\bfilter\s*=)"),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "An archive can write outside this folder; add filter='data'.",
+    ),
+    (
+        "PY-MKTEMP",
+        re.compile(r"\btempfile\.mktemp\("),
+        Severity.MEDIUM,
+        RiskArea.CONFIG,
+        "Another program can take this file name first; use tempfile.mkstemp().",
+    ),
+    (
+        "OPEN-FILES",
+        re.compile(r"\bchmod\([^)]{0,200}\b0?o?777\b(?!\s*[-&])|\bchmod\s+(?:-R\s+)?0?777\b"),
+        Severity.MEDIUM,
+        RiskArea.CONFIG,
+        "Everyone on this computer can change this file.",
+    ),
+    (
+        "PY-XXE",
+        re.compile(r"\bresolve_entities\s*=\s*True"),
+        Severity.MEDIUM,
+        RiskArea.INPUT,
+        "An XML file could read other files on this computer; use resolve_entities=False.",
+    ),
+    (
+        "PLAIN-PASSWORD",
+        re.compile(r"\.password\s*={2,3}\s*\w{0,40}password\b", re.I),
+        Severity.MEDIUM,
+        RiskArea.AUTH,
+        "Passwords look compared as plain text; store a hash and verify that.",
+    ),
 )
 
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str], Severity, str], ...] = (
-    ("SECRET-AWS", re.compile(r"AKIA[0-9A-Z]{16}"), Severity.CRITICAL, "Hardcoded AWS access key detected."),
-    ("SECRET-GH", re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"), Severity.CRITICAL, "Hardcoded GitHub token detected."),
-    ("SECRET-OPENAI", re.compile(r"sk-[A-Za-z0-9\-_]{20,}"), Severity.CRITICAL, "Hardcoded OpenAI-style API key detected."),
-    ("SECRET-GROQ", re.compile(r"gsk_[A-Za-z0-9]{20,}"), Severity.CRITICAL, "Hardcoded Groq API key detected."),
-    ("SECRET-PEM", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), Severity.CRITICAL, "Embedded private key detected."),
+    (
+        "SECRET-AWS",
+        re.compile(r"AKIA[0-9A-Z]{16}"),
+        Severity.CRITICAL,
+        "Hardcoded AWS access key detected.",
+    ),
+    (
+        "SECRET-GH",
+        re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"),
+        Severity.CRITICAL,
+        "Hardcoded GitHub token detected.",
+    ),
+    (
+        "SECRET-OPENAI",
+        re.compile(r"(?<![A-Za-z0-9])sk-(?=[A-Za-z\-_]{0,100}[0-9])[A-Za-z0-9\-_]{20,}"),
+        Severity.CRITICAL,
+        "Hardcoded OpenAI-style API key detected.",
+    ),
+    (
+        "SECRET-GROQ",
+        re.compile(r"gsk_[A-Za-z0-9]{20,}"),
+        Severity.CRITICAL,
+        "Hardcoded Groq API key detected.",
+    ),
+    (
+        "SECRET-STRIPE",
+        re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}"),
+        Severity.CRITICAL,
+        "Hardcoded Stripe live key detected.",
+    ),
+    (
+        "SECRET-SLACK",
+        re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
+        Severity.CRITICAL,
+        "Hardcoded Slack token detected.",
+    ),
+    (
+        "SECRET-GOOGLE",
+        re.compile(r"\bAIza[0-9A-Za-z\-_]{35}"),
+        Severity.CRITICAL,
+        "Hardcoded Google API key detected.",
+    ),
+    # Only literal values on sensitive names; obvious placeholders and lookups are left alone.
+    (
+        "SECRET-PASSWORD",
+        re.compile(
+            r"(?i)(?:password|passwd|secret(?:_?key)?|api_?key|auth_?token|access_?token)['\"]?\s*(?::\s*str\s*)?[:=]\s*"
+            r"(['\"])(?![^'\"]*(?:your|example|placeholder|changeme|change-me|redacted|dummy|\$\{|\{\{|<|\*\*\*|\s))"
+            r"(?=[^'\"]*[0-9!@#$%^&*])[^'\"]{8,}\1"
+        ),
+        Severity.CRITICAL,
+        "Password or key written directly in the code.",
+    ),
+    (
+        "SECRET-URL",
+        re.compile(
+            r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql)(?:\+\w{1,20})?://[^\s:/@'\"]{0,64}:"
+            r"(?!(?:password|passwd|pass|secret|postgres|example|changeme|your|xxx|\*\*\*)[^@]{0,20}@)"
+            r"[^\s@'\"${<%]{6,128}@(?!127\.|0\.0\.0\.0|[\w.-]{0,80}example\.)[\w-]{1,80}\."
+        ),
+        Severity.CRITICAL,
+        "Database address with its password in it.",
+    ),
+    (
+        "SECRET-JWT",
+        re.compile(r"\beyJ[\w-]{10,2000}\.eyJ[\w-]{10,2000}\.[\w-]{10,}"),
+        Severity.MEDIUM,
+        "Login token in the code; make sure it is meant to be public.",
+    ),
+    (
+        "SECRET-PEM",
+        re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+        Severity.CRITICAL,
+        "Embedded private key detected.",
+    ),
 )
 
 
+# Text that only talks about code. Secrets are still looked for in these.
+_PROSE = (".md", ".markdown", ".rst", ".txt", ".adoc")
+_COMMENT = ("#", "//", "/*", "* ", "<!--")
+_JOIN_LINES, _JOIN_CHARS = 15, 2_000
+
+
+def _statement(lines: list[str], start: int) -> str:
+    """The line at `start`, plus the lines after it while a list, bracket or long string goes on."""
+    text = lines[start]
+    for line in lines[start + 1 : start + _JOIN_LINES]:
+        if len(text) > _JOIN_CHARS or not (
+            sum(map(text.count, "([{")) > sum(map(text.count, ")]}"))
+            or text.count('"""') % 2
+            or text.count("`") % 2
+            or text.rstrip().endswith(",")
+        ):
+            break
+        if not line.lstrip().startswith(_COMMENT):
+            text += " " + line.strip()[:_JOIN_CHARS]
+    return text
+
+
 class BuiltinPatternScanner(StaticScanner):
-    """Zero-dependency static pattern scanner mirroring core Semgrep rules."""
+    """Checks one statement at a time, even when it is spread over several lines."""
 
     @property
     def name(self) -> str:
@@ -52,12 +400,22 @@ class BuiltinPatternScanner(StaticScanner):
 
     def scan(self, file_path: str, content: str) -> list[StaticFinding]:
         findings: list[StaticFinding] = []
-        for lineno, line in enumerate(content.splitlines(), start=1):
+        if file_path.lower().endswith(_PROSE):
+            return findings
+        lines = content.splitlines()
+        for lineno, line in enumerate(lines, start=1):
             stripped = line.strip()
-            if not stripped or stripped.startswith("#") or stripped.startswith("//"):
+            if not stripped or stripped.startswith(_COMMENT):
                 continue
+            text = _statement(lines, lineno - 1)
+            sql_found = False
             for rule_id, pattern, severity, area, message in _CODE_PATTERNS:
-                if pattern.search(line):
+                if rule_id == "SQL-BUILT" and sql_found:
+                    continue  # Already reported by PY-SQLI.
+                # Later lines get their own turn, so the problem has to start on this one.
+                match = pattern.search(text)
+                if match and match.start() < len(line):
+                    sql_found = sql_found or rule_id == "PY-SQLI"
                     findings.append(
                         StaticFinding(
                             tool=self.name,

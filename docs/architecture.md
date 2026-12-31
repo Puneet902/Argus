@@ -14,3 +14,9 @@
 
 ## Independence Rule
 Every module may import **only** from `contracts` and `testkit` (plus standard library and third-party dependencies). Cross-module imports between `gateway`, `llm`, `bus`, `knowledge`, `scanners`, `graphs`, and `audit` are forbidden and verified automatically by `tests/test_independence.py`.
+
+## How it runs today
+
+The `argus` package joins the modules. Every agent starts its own server process, and all of them share one append-only SQLite history in `~/.argus` that fills the event bus and audit store roles. When a Kafka address is set, a background thread (`argus/stream.py`) also copies new entries to Kafka. Postgres is not used by the running program yet.
+
+A team server (`argus serve --team`) runs the same program over HTTP. Every request needs an agent token. Tokens are stored as hashes in the same history.

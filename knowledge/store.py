@@ -129,8 +129,7 @@ class HybridRuleStore(VectorStore):
 
         # Vector ranking
         vec_scores = [
-            (doc_id, max(0.0, cosine_similarity(q_vec, vec)))
-            for doc_id, _t, vec, _m in candidates
+            (doc_id, max(0.0, cosine_similarity(q_vec, vec))) for doc_id, _t, vec, _m in candidates
         ]
         vec_scores.sort(key=lambda pair: (-pair[1], pair[0]))
         vec_rank = {doc_id: rank for rank, (doc_id, _s) in enumerate(vec_scores, start=1)}
