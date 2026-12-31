@@ -1,21 +1,86 @@
-# Argus
+<div align="center">
+
+<a href="https://argus-dashboard-omega.vercel.app"><img src="docs/images/argus.gif" width="900" alt="Argus, an orange guard dog, eats a file with a password in it before a robot can hand it over"></a>
+
+<h1>Argus</h1>
 
 **Your AI agent says it's done. Argus checks.**
 
-AI coding agents write code fast, but they don't know your security rules, they can't see what other agents are doing, and they forget yesterday's mistakes. Argus is one program on your computer that they all ask first. It works with Claude Code, Codex, Cursor, VS Code and anything else that supports MCP.
+[![CI](https://github.com/Puneet902/Argus/actions/workflows/ci.yml/badge.svg)](https://github.com/Puneet902/Argus/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-f58b3a?style=flat-square&labelColor=241b2c)](LICENSE) ![Python 3.12](https://img.shields.io/badge/python-3.12-6c95ff?style=flat-square&labelColor=241b2c&logo=python&logoColor=white) ![Works with MCP](https://img.shields.io/badge/works_with-MCP-bba6ff?style=flat-square&labelColor=241b2c)
 
-```console
-$ argus hook
-Every commit in this repository is now checked first.
+[Website](https://argus-dashboard-omega.vercel.app) &nbsp;|&nbsp; [Get started](#get-started) &nbsp;|&nbsp; [Commands](#commands) &nbsp;|&nbsp; [Limits](#what-it-cant-do-yet) &nbsp;|&nbsp; [Architecture](docs/architecture.md)
 
-$ git commit -m "Add order search"
-Argus: blocked.
+</div>
 
-  app/orders.py:14  SQL built from a string; pass values as query parameters instead. [PY-SQLI]
-    return db.execute(f"SELECT * FROM orders WHERE name = '{name}'")
+AI coding agents write code fast, but they don't know your security rules, they can't see what other agents are doing, and they forget yesterday's mistakes. Argus is one free program on your computer that they all ask first. It works with Claude Code, Codex, Cursor, VS Code and anything else that supports MCP.
+
+## Watch him work
+
+<table>
+<tr>
+<td width="42%">
+
+### He catches bad code
+
+Unsafe code, passwords and made-up packages are stopped before the commit, with the exact line and the reason.
+
+</td>
+<td><img src="docs/images/catch.png" alt="Argus blocks a commit in app/orders.py, line 14, because the SQL is built from a string, and shows a safe version"></td>
+</tr>
+<tr>
+<td width="42%">
+
+### He wants proof
+
+"All tests pass" isn't enough. Argus tells you if they really passed on exactly this code.
+
+</td>
+<td><img src="docs/images/prove.png" alt="An agent says every test passes. Argus finds the code changed after the last run, then confirms it after a real test run"></td>
+</tr>
+<tr>
+<td width="42%">
+
+### He remembers
+
+When you undo a change with `git revert`, Argus keeps the reason and warns the next agent that tries it again.
+
+</td>
+<td><img src="docs/images/remember.png" alt="An agent wants to retry failed payments. Argus warns that this was undone because some customers paid twice"></td>
+</tr>
+</table>
+
+## Get started
+
+You need [uv](https://docs.astral.sh/uv/) and Git. The built-in checks need no account or key.
+
+**1. Install Argus**
+
+```bash
+uv tool install git+https://github.com/Puneet902/Argus
 ```
 
-## What it does
+**2. Check every commit in your project**
+
+```bash
+argus hook
+```
+
+**3. Connect your agent**
+
+```bash
+argus connect claude-code
+```
+
+Paste the printed settings into your agent's MCP file: `.mcp.json` for Claude Code, `~/.codex/config.toml` for Codex, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for VS Code (use `argus connect vscode`).
+
+> [!TIP]
+> Or let your agent do all of it. Paste this:
+>
+> ```text
+> Set up https://github.com/Puneet902/Argus for me. Read AGENTS.md and follow it.
+> ```
+
+## What he does all day
 
 | Problem | What Argus does |
 | --- | --- |
@@ -30,30 +95,13 @@ Argus: blocked.
 
 The commit and pull request checks run by themselves, so they still work when an agent forgets to ask.
 
-## Start
+## More tricks
 
-You need [uv](https://docs.astral.sh/uv/) and Git. The built-in checks need no account or key.
+Click one to open it.
 
-```bash
-uv tool install git+https://github.com/Puneet902/Argus
-```
-
-Then, inside your own project:
-
-```bash
-argus hook                  # check every commit
-argus connect claude-code   # print the MCP settings for your agent
-```
-
-Paste the printed settings into your agent's MCP file: `.mcp.json` for Claude Code, `~/.codex/config.toml` for Codex, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for VS Code (use `argus connect vscode`).
-
-You can also paste this into your agent and let it do the work:
-
-```text
-Set up https://github.com/Puneet902/Argus for me. Read AGENTS.md and follow it.
-```
-
-### Check pull requests
+<details>
+<summary><b>Check pull requests on GitHub</b></summary>
+<br>
 
 ```yaml
 # .github/workflows/argus.yml
@@ -71,34 +119,11 @@ jobs:
       - uses: Puneet902/Argus@main
 ```
 
-### Share it with your team (optional)
+</details>
 
-By default Argus runs on one computer. To let everyone's agents share claims, lessons and history, run one server that they can all reach:
-
-```bash
-argus team --add asha-claude      # prints a token, once; give every agent its own
-argus serve --team --host 0.0.0.0 --port 8300
-```
-
-Then each person prints their settings and sets `ARGUS_TOKEN` to their own token:
-
-```bash
-argus connect claude-code --url http://your-server:8300/mcp
-```
-
-Traffic isn't encrypted by itself, so use a private network or put HTTPS in front. `argus team --remove asha-claude` cuts someone off at once. On a team server, use the full `owner/name` for `repo`.
-
-### Spend fewer tokens
-
-This works as soon as an agent is connected:
-
-- **Command output.** Agents are told to run tests, builds and installs through `argus run -- <command>`. It keeps the start, the end and the lines around each error, saves the full output to a file, and returns the same exit code. A run of 402 tests with 2 failures went from about 8,500 tokens to 345, with both failures intact.
-- **Replies.** Agents are asked to give the result first and skip the small talk, but never to shorten code, commands, errors or warnings. With `gpt-oss-120b`, six coding questions got answers 74% shorter, and each still contained the expected fix. That's a small test, and other models will differ. Set `ARGUS_REPLIES=normal` to turn it off.
-- **Checks.** `verify_change` reads your changes from disk, so the agent doesn't type the whole diff out again.
-
-`argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,600 tokens per session.
-
-### Proof, not promises
+<details>
+<summary><b>Ask for proof that tests passed</b></summary>
+<br>
 
 When tests run through `argus run`, Argus saves the result together with a fingerprint of every file in the project. The next `argus check`, commit or `verify_change` compares that with the code in front of it:
 
@@ -112,7 +137,11 @@ A failed run turns the result into a warning. It doesn't block, so you can still
 
 What it can't tell you: whether the tests are any good, or whether files that Git ignores were different. The command is always shown, so you can see if only some tests ran. Proof stays on the computer where the tests ran, so the GitHub check doesn't show it. An agent that can run any command on your computer could also fake a record on purpose. This catches agents that forget or guess.
 
-### Catch cheating and made-up packages
+</details>
+
+<details>
+<summary><b>Catch cheating and made-up packages</b></summary>
+<br>
 
 These run with every check, with nothing to set up.
 
@@ -121,7 +150,25 @@ These run with every check, with nothing to set up.
 
 The lookup sends only the names of newly added packages, as installing them would. It's skipped when your project uses a private package server, and `ARGUS_PACKAGES=off` turns it off.
 
-### Watch your agents live
+</details>
+
+<details>
+<summary><b>Spend fewer tokens</b></summary>
+<br>
+
+This works as soon as an agent is connected:
+
+- **Command output.** Agents are told to run tests, builds and installs through `argus run -- <command>`. It keeps the start, the end and the lines around each error, saves the full output to a file, and returns the same exit code. A run of 402 tests with 2 failures went from about 8,500 tokens to 345, with both failures intact.
+- **Replies.** Agents are asked to give the result first and skip the small talk, but never to shorten code, commands, errors or warnings. With `gpt-oss-120b`, six coding questions got answers 74% shorter, and each still contained the expected fix. That's a small test, and other models will differ. Set `ARGUS_REPLIES=normal` to turn it off.
+- **Checks.** `verify_change` reads your changes from disk, so the agent doesn't type the whole diff out again.
+
+`argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,600 tokens per session.
+
+</details>
+
+<details>
+<summary><b>Watch your agents live, with Kafka if you want it</b></summary>
+<br>
 
 `argus watch` prints what every agent on this computer does, as it happens:
 
@@ -146,7 +193,32 @@ ARGUS_KAFKA_PASSWORD=...
 - After a crash an event can arrive twice. Use `event_id` to skip repeats.
 - Kafka only carries events out. To share reservations and lessons between computers, use the team server above.
 
-### Add the AI reviewer (optional)
+</details>
+
+<details>
+<summary><b>Share it with your team</b></summary>
+<br>
+
+By default Argus runs on one computer. To let everyone's agents share claims, lessons and history, run one server that they can all reach:
+
+```bash
+argus team --add asha-claude      # prints a token, once; give every agent its own
+argus serve --team --host 0.0.0.0 --port 8300
+```
+
+Then each person prints their settings and sets `ARGUS_TOKEN` to their own token:
+
+```bash
+argus connect claude-code --url http://your-server:8300/mcp
+```
+
+Traffic isn't encrypted by itself, so use a private network or put HTTPS in front. `argus team --remove asha-claude` cuts someone off at once. On a team server, use the full `owner/name` for `repo`.
+
+</details>
+
+<details>
+<summary><b>Add an AI reviewer</b></summary>
+<br>
 
 Fixed patterns miss problems such as "anyone can read any order". With your own [Groq](https://console.groq.com) key, an AI model also reads each change that an agent sends to `verify_change`. Put the key in `~/.argus/.env`:
 
@@ -155,6 +227,8 @@ GROQ_API_KEY=your_key
 ```
 
 This sends the task text and the first 8,000 characters of the change to Groq. Known kinds of secret are removed first. Anything the AI reports is dropped unless it quotes a line that is really in the change. Commit checks never use it unless you run `argus check --ai`. Set `ARGUS_AI=off` to turn it off everywhere. Argus stops using AI for the month once its estimated cost reaches `ARGUS_MONTHLY_BUDGET_USD` (25 if you don't set it).
+
+</details>
 
 ## Commands
 
@@ -175,7 +249,9 @@ This sends the task text and the first 8,000 characters of the change to Groq. K
 
 If a check is wrong, add `argus: allow RULE-ID` in a comment on that line. It becomes a warning, so it stays visible.
 
-## The eight MCP tools
+<details>
+<summary><b>The eight MCP tools your agent gets</b></summary>
+<br>
 
 | Tool | When | Result |
 | --- | --- | --- |
@@ -188,6 +264,22 @@ If a check is wrong, add `argus: allow RULE-ID` in a comment on that line. It be
 | `get_audit_trail` | Any time | Every recorded step for a change |
 | `optimize_context` | Any time | Shorter text, with code blocks unchanged |
 
+</details>
+
+## How a change gets checked
+
+```mermaid
+flowchart LR
+    A[Your agent<br>writes code] --> B{Argus checks}
+    B --> C[Unsafe code<br>and passwords]
+    B --> D[New packages]
+    B --> E[Weakened tests]
+    B --> F[Proof that<br>tests passed]
+    C & D & E & F --> G{Result}
+    G -->|pass or warn| H[Commit]
+    G -->|block| A
+```
+
 ## What it can't do yet
 
 - **A team server doesn't read Git.** Lessons from `git revert` are found only when Argus runs inside your project. On a team server, agents record them with `report_outcome`.
@@ -198,7 +290,9 @@ If a check is wrong, add `argus: allow RULE-ID` in a comment on that line. It be
 
 The repository also has a Postgres schema. The program doesn't use it yet.
 
-## How it's built
+<details>
+<summary><b>How it's built</b></summary>
+<br>
 
 Python 3.12, Pydantic, the MCP SDK, LangGraph and SQLite. Each module may import only `contracts` and `testkit`, which a test enforces. The `argus` package is the one place that joins them.
 
@@ -215,6 +309,8 @@ contracts/   shared data types
 
 See [docs/architecture.md](docs/architecture.md) for more. To work on Argus itself, follow [AGENTS.md](AGENTS.md).
 
+</details>
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Free to use, change and share.
