@@ -243,10 +243,11 @@ This works all day, in normal chats too, as soon as an agent is connected:
 
 - **Every command.** In Claude Code and Antigravity, Argus shortens long logs, search results and lock files in a diff before the agent reads them. Nobody has to type anything. Files the agent asks to read always stay whole, and so does any command Argus isn't sure about. The full output is saved, and the agent is told where. `ARGUS_OUTPUT=full` turns it off.
 - **Tests, builds and installs.** Agents are told to run tests, builds and installs through `argus run -- <command>`. It keeps the start, the end and the lines around each error, saves the full output to a file, and returns the same exit code. A run of 402 tests with 2 failures went from about 8,500 tokens to 361, with both failures intact.
+- **Going in circles.** In Claude Code and Antigravity, when the same command fails the same way three times, the agent is told to stop and find the cause. If it runs it again without changing a file, that run is stopped once. The next try always goes through. `ARGUS_LOOPS=off` turns it off.
 - **Replies.** Agents are asked to give the result first and skip the small talk, but never to shorten code, commands, errors or warnings. In Antigravity, four everyday questions got answers 72% shorter. With `gpt-oss-120b`, six coding questions got answers 74% shorter, and each still contained the expected fix. Those are small tests, and other models will differ. Set `ARGUS_REPLIES=normal` to turn it off.
 - **Checks.** `verify_change` reads your changes from disk, so the agent doesn't type the whole diff out again.
 
-Already using Argus? Run `argus setup <agent>` again to switch this on. `argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,800 tokens per session.
+Already using Argus? Run `argus setup <agent>` again to switch this on. `argus saved --page` opens a page with what you saved, day by day. Add `--all` for every project, or `--price 3` if you pay $3 per million tokens. In Claude Code you also see it after each answer. Argus's own instructions and tools cost an agent about 1,800 tokens per session.
 
 </details>
 
@@ -330,7 +331,7 @@ This sends the task text and the first 8,000 characters of the change to Groq. K
 | `argus claims` | Shows who has reserved which files. `--release ID` frees them after a crash |
 | `argus log` | Shows the history and whether it was altered |
 | `argus run -- pytest` | Runs any command, shortens its output, and remembers whether tests passed |
-| `argus saved` | Shows about how many tokens Argus saved here |
+| `argus saved` | Shows about how many tokens Argus saved here. `--page` opens it in your browser |
 | `argus watch` | Shows what agents do, live |
 | `argus connect` | Prints MCP settings |
 | `argus team` | Adds, removes or lists agents on a team server |

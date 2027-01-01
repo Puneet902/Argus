@@ -162,7 +162,8 @@ def test_short_replies_are_asked_for_once(home: Path, monkeypatch: pytest.Monkey
 @pytest.mark.parametrize("agent", ["claude-code", "antigravity"])
 def test_switching_on_twice_and_off_again_leaves_nothing(tmp_path: Path, agent: str) -> None:
     path, changed = agenthook.switch(tmp_path, agent, on=True)
-    assert changed and path.read_text(encoding="utf-8").count("argus.thrift") == 1
+    hooks = {"claude-code": 3, "antigravity": 2}[agent]
+    assert changed and path.read_text(encoding="utf-8").count("argus.thrift") == hooks
     assert not agenthook.switch(tmp_path, agent, on=True)[1]
     agenthook.switch(tmp_path, agent, on=False)
     assert "argus" not in path.read_text(encoding="utf-8")

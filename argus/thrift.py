@@ -1,8 +1,9 @@
 """Saves tokens in everyday work, without the agent having to do anything.
 
-Claude Code and Antigravity call this after every shell command. Logs, long search results and
+Claude Code and Antigravity call this around every shell command. Logs, long search results and
 generated files in a diff get shorter. Anything the agent asked to read stays whole: cutting it
-would only make the agent ask again. The full output is always saved to a file.
+would only make the agent ask again. The full output is always saved to a file. Commands that keep
+failing the same way go to `argus.loops`.
 
 This starts after every command, so it loads the rest of Argus only when there is work to do.
 """
@@ -16,6 +17,8 @@ import shlex
 import sys
 from pathlib import Path, PurePath
 from typing import Any
+
+from argus import loops
 
 SHORT_REPLIES = """
 Save the user's tokens in every reply, in normal conversation too. Give the answer first and stop
@@ -230,6 +233,8 @@ def _diff(text: str, command: str) -> str:
 
 def shorten(command: str, output: str, *, powershell: bool = False) -> str | None:
     """A shorter version of what a command printed, or None when it should stay as it is."""
+    if os.environ.get("ARGUS_OUTPUT", "short").strip().lower() == "full":
+        return None
     if len(output) <= _SMALL or "[Shortened by Argus." in output:
         return None
     what = kind(command, powershell=powershell)
@@ -244,7 +249,7 @@ def shorten(command: str, output: str, *, powershell: bool = False) -> str | Non
     return short if len(short) < len(output) * 0.8 else None
 
 
-def _save(agent: str, folder: str, output: str, short: str) -> str:
+def _save(agent: str, folder: str, output: str, short: str, session: str) -> str:
     """Keep the full output, count what was saved, and say where the rest is."""
     import contextlib
     import sqlite3
@@ -263,6 +268,8 @@ def _save(agent: str, folder: str, output: str, short: str) -> str:
         payload = {
             "kind": "output",
             "tokens": max(0, estimate_tokens(output) - estimate_tokens(short)),
+            "before": estimate_tokens(output),
+            "session": session,
         }
         event = make_event(
             agent_id=agent,
@@ -277,55 +284,82 @@ def _save(agent: str, folder: str, output: str, short: str) -> str:
 
 
 def handle(raw: str, agent: str) -> dict[str, Any]:
-    if os.environ.get("ARGUS_OUTPUT", "short").strip().lower() == "full":
-        return {}
     data = json.loads(raw)
     if agent == "antigravity":
         return _antigravity(data)
-    reply, tool = data.get("tool_response"), data.get("tool_name")
-    command = (data.get("tool_input") or {}).get("command")
-    if not isinstance(reply, dict) or reply.get("isImage") or not isinstance(command, str):
+    command, folder = (data.get("tool_input") or {}).get("command"), str(data.get("cwd") or "")
+    session, event = str(data.get("session_id") or ""), data.get("hook_event_name")
+    if not isinstance(command, str):
+        return {}
+    if event == "PreToolUse":
+        why = loops.refuse(agent, session, folder, command)
+        return _say(event, permissionDecision="deny", permissionDecisionReason=why) if why else {}
+    if event == "PostToolUseFailure":
+        if data.get("is_interrupt"):
+            return {}
+        note = loops.failed(agent, session, folder, command, str(data.get("error") or ""))
+        return _say(event, additionalContext=note) if note else {}
+    loops.worked(session, folder, command)
+    reply = data.get("tool_response")
+    if not isinstance(reply, dict) or reply.get("isImage"):
         return {}
     output = reply.get("stdout")
     if not isinstance(output, str):
         return {}
-    short = shorten(command, output, powershell=tool == "PowerShell")
+    short = shorten(command, output, powershell=data.get("tool_name") == "PowerShell")
     if short is None:
         return {}
-    short = _save(agent, str(data.get("cwd") or ""), output, short)
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PostToolUse",
-            "updatedToolOutput": {**reply, "stdout": short},
-        }
-    }
+    short = _save(agent, folder, output, short, session)
+    return _say("PostToolUse", updatedToolOutput={**reply, "stdout": short})
+
+
+def _say(event: str, **words: Any) -> dict[str, Any]:
+    return {"hookSpecificOutput": {"hookEventName": event, **words}}
 
 
 def _antigravity(data: dict[str, Any]) -> dict[str, Any]:
     args = (data.get("toolCall") or {}).get("args") or {}
     command, output = args.get("CommandLine"), data.get("result")
-    if not isinstance(command, str) or not isinstance(output, str):
+    folders = data.get("workspacePaths") or [""]
+    folder, session = str(data.get("cwd") or folders[0]), str(data.get("conversationId") or "")
+    if not isinstance(command, str):
+        return {}
+    if data.get("hookEventName") == "PreToolUse":
+        why = loops.refuse("antigravity", session, folder, command)
+        return {"decision": "deny", "reason": why} if why else {}  # `main` adds the "allow".
+    if not isinstance(output, str):
         return {}
     # The first lines say how the command ended. They always stay.
     top, mark, body = output.partition("Command output:\n")
     if not mark:
         top, body = "", output
+    note = None
+    if ended := re.search(r"exited with code (-?\d+)", top):
+        if int(ended[1]):
+            note = loops.failed("antigravity", session, folder, command, body or top)
+        else:
+            loops.worked(session, folder, command)
     short = shorten(command, body, powershell=os.name == "nt")
-    if short is None:
+    if short is not None:
+        output = top + mark + _save("antigravity", folder, body, short, session)
+    elif not note:
         return {}
-    folders = data.get("workspacePaths") or [""]
-    folder = str(data.get("cwd") or folders[0])
-    return {"overwriteResult": top + mark + _save("antigravity", folder, body, short)}
+    return {"overwriteResult": f"{output}\n\n{note}" if note else output}
 
 
 def main() -> int:
-    # A mistake in here must never stop the agent: it then simply reads the full output.
+    agent = sys.argv[1] if len(sys.argv) > 1 else "claude-code"
+    raw, answer = "", {}
+    # A mistake in here must never stop the agent: the command then runs as if Argus wasn't there.
     try:
         raw = sys.stdin.buffer.read().decode("utf-8", "replace")
-        answer = handle(raw, sys.argv[1] if len(sys.argv) > 1 else "claude-code")
+        answer = handle(raw, agent)
     except Exception as exc:
-        print(f"Argus left this output alone: {type(exc).__name__}", file=sys.stderr)
-        answer = {}
+        print(f"Argus left this command alone: {type(exc).__name__}", file=sys.stderr)
+    # Antigravity takes an empty answer before a command as a no. "allow" is not an approval: it
+    # still asks the person whenever it would have asked.
+    if not answer and agent == "antigravity" and re.search(r'"hookEventName"\s*:\s*"Pre', raw):
+        answer = {"decision": "allow"}
     print(json.dumps(answer))
     return 0
 

@@ -9,6 +9,7 @@ import json
 import os
 import sqlite3
 import sys
+import webbrowser
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
@@ -152,7 +153,10 @@ def _saves(agent: str) -> str:
 
     if agent not in MATCHERS:
         return ""
-    return "Long command output is shortened, all day. See what it saves with: argus saved\n"
+    return (
+        "Long command output is shortened, and an agent that repeats a failing command is stopped."
+        "\nSee what you save with: argus saved --page\n"
+    )
 
 
 def cmd_hook(args: argparse.Namespace) -> int:
@@ -270,7 +274,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             state.close()
     saved = result.tokens_before - result.tokens_after
     if saved > 0:
-        payload = {"kind": "output", "tokens": saved}
+        payload = {"kind": "output", "tokens": saved, "before": result.tokens_before}
         # Counting is a bonus. It must never change what the command returned.
         with contextlib.suppress(ArgusError, sqlite3.Error):
             state = SharedState()
@@ -371,16 +375,31 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 
 def cmd_saved(args: argparse.Namespace) -> int:
-    from argus.state import SharedState
+    from argus import savings
+    from argus.state import SharedState, default_db_path
 
-    repo = gitrepo.repo_name(_root())
-    totals = {"output": 0, "diff": 0}
-    for event in SharedState().events("tokens.", repo=repo):
-        totals[str(event.payload["kind"])] += int(event.payload["tokens"])
-    print(f"About {sum(totals.values()):,} tokens saved in {_clean(repo)}.")
-    print(f"  {totals['output']:,} of command output your agent did not have to read")
-    print(f"  {totals['diff']:,} of changes your agent did not have to type out again")
+    repo = None if args.all else gitrepo.repo_name(_root())
+    found = savings.build(SharedState(), repo, args.price)
+    if args.page or args.out:
+        path = Path(args.out) if args.out else default_db_path().parent / "savings.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(savings.to_html(found), encoding="utf-8")
+        print(f"Saved: {path}")
+        if not args.out:
+            webbrowser.open(path.resolve().as_uri())
+        return OK
+    print(_clean(f"About {found.total:,} tokens saved in {found.where}."))
+    print(f"  Today: {found.today:,}   The last 7 days: {found.week:,}")
+    if found.before:
+        print(f"  Long output went from {found.before:,} to {found.after:,} tokens.")
+    if found.diffs:
+        print(f"  {found.diffs:,} of changes your agent did not have to type out again")
+    if found.caught:
+        print(f"  Loops caught: {found.caught}. Repeat runs stopped: {found.stopped}.")
+    if found.money is not None:
+        print(f"  At ${args.price:g} per million tokens, that is about ${found.money:,.2f}.")
     print("This is an estimate, at 4 characters per token. Shorter replies are not counted.")
+    print("See it as a page: argus saved --page")
     return OK
 
 
@@ -480,6 +499,13 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return OK
 
 
+def _price(text: str) -> float:
+    value = float(text)
+    if not 0 < value <= 10_000:  # Also turns away "nan".
+        raise argparse.ArgumentTypeError("use a price such as 3")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="argus", description="Safety checks for AI coding agents."
@@ -528,9 +554,14 @@ def build_parser() -> argparse.ArgumentParser:
     quiet = sub.add_parser("run", help="run a command and shorten its output for your agent")
     quiet.add_argument("command", nargs=argparse.REMAINDER, metavar="-- command")
     quiet.set_defaults(run=cmd_run)
-    sub.add_parser("saved", help="show how many tokens Argus saved here").set_defaults(
-        run=cmd_saved
+    saved = sub.add_parser("saved", help="show how many tokens Argus saved here")
+    saved.add_argument("--page", action="store_true", help="open it as a page in your browser")
+    saved.add_argument("--all", action="store_true", help="count every project on this computer")
+    saved.add_argument(
+        "--price", type=_price, metavar="DOLLARS", help="what you pay for a million input tokens"
     )
+    saved.add_argument("--out", metavar="FILE", help="save the page here and don't open it")
+    saved.set_defaults(run=cmd_saved)
 
     truth = sub.add_parser("truth", help="check if what an agent says it did is true")
     truth.add_argument("--file", metavar="TEXT", help="the message to check, or - for input")

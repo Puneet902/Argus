@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,10 @@ from gateway.redaction import redact_secrets
 STARTED, CHECKED = "session.started", "truth.checked"
 _TOPIC = "argus.agent.events"
 _EVENTS = ("SessionStart", "Stop")
-_TOOLS = "PostToolUse"
+_TOOLS = {
+    "claude-code": ("PreToolUse", "PostToolUse", "PostToolUseFailure"),
+    "antigravity": ("PreToolUse", "PostToolUse"),
+}
 _FILES = {
     "claude-code": ".claude/settings.local.json",
     "codex": ".codex/hooks.json",
@@ -182,6 +186,22 @@ def handle(raw: str, agent: str) -> dict[str, Any]:
     return {}
 
 
+def _and_savings(
+    answer: dict[str, Any], state: SharedState, repo: str, session: str
+) -> dict[str, Any]:
+    """Tell the person what was saved. The agent never sees this line, so it costs nothing."""
+    if answer.get("decision") == "block" or not session:
+        return answer
+    since = datetime.now(UTC) - timedelta(days=7)
+    events = state.events("tokens.saved", repo=repo, since=since)
+    saved = sum(int(e.payload["tokens"]) for e in events if e.payload.get("session") == session)
+    if not saved:
+        return answer
+    line = f"Argus saved you about {saved:,} tokens in this session."
+    said = answer.get("systemMessage")
+    return {**answer, "systemMessage": f"{said} {line}" if said else line}
+
+
 def _ask_for_short_replies(data: dict[str, Any]) -> dict[str, Any]:
     if os.environ.get("ARGUS_REPLIES", "short").strip().lower() == "normal":
         return {}
@@ -208,7 +228,8 @@ def _handle(data: dict[str, Any], agent: str) -> dict[str, Any]:
             _start(state, repo, root, agent, str(data.get("session_id") or ""))
             return _ask_for_short_replies(data)
         if data.get("hook_event_name") == "Stop":
-            return _stop(state, repo, root, agent, data)
+            answer = _stop(state, repo, root, agent, data)
+            return _and_savings(answer, state, repo, str(data.get("session_id") or ""))
         return {}
     finally:
         state.close()
@@ -227,7 +248,7 @@ def _entry(agent: str) -> dict[str, Any]:
 
 
 def _shortener(agent: str) -> dict[str, Any]:
-    """Runs after every shell command, and only after those."""
+    """Runs around every shell command, and only around those."""
     args = ["-P", "-m", "argus.thrift", agent]
     if agent == "claude-code":
         hook = {"type": "command", "command": sys.executable, "args": args, "timeout": 20}
@@ -251,8 +272,9 @@ def _switch_antigravity(settings: dict[str, Any], *, on: bool) -> dict[str, Any]
         return rest
     command = " ".join([f'"{sys.executable}"', "-P -m argus truth --hook --agent antigravity"])
     entry = {"type": "command", "command": command, "timeout": 60}
+    agent = "antigravity"
     events = {name: [entry] for name in _EVENTS}
-    return {**rest, "argus": {**events, _TOOLS: [_shortener("antigravity")]}}
+    return {**rest, "argus": {**events, **{name: [_shortener(agent)] for name in _TOOLS[agent]}}}
 
 
 def _without_ours(groups: Any, path: Path) -> list[Any]:
@@ -301,12 +323,11 @@ def _switch_grouped(
     settings: dict[str, Any], hooks: dict[str, Any], path: Path, agent: str, *, on: bool
 ) -> dict[str, Any]:
     new = dict(hooks)
-    for name in (*_EVENTS, _TOOLS):
+    tools = _TOOLS.get(agent, ())
+    for name in (*_EVENTS, *tools):
         groups = _without_ours(hooks.get(name, []), path)
-        if on and name == _TOOLS and agent in MATCHERS:
-            groups.append(_shortener(agent))
-        elif on and name != _TOOLS:
-            groups.append({"hooks": [_entry(agent)]})
+        if on:
+            groups.append(_shortener(agent) if name in tools else {"hooks": [_entry(agent)]})
         if groups:
             new[name] = groups
         else:

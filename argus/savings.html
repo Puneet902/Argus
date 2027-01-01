@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>What Argus saved</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0c0f;color:#fff6e8;font:18px/1.5 'Segoe UI',system-ui,sans-serif;padding:24px}
+main{max-width:960px;margin:auto}
+header{position:relative;overflow:hidden;border-radius:32px;padding:56px 48px;min-height:380px;
+  background:repeating-radial-gradient(circle at 84% 62%,#3b74ff 0 26px,#5b8cff 26px 52px)}
+header p{font-size:22px;max-width:24ch}
+h1{font-size:clamp(56px,11vw,124px);line-height:1;letter-spacing:-.05em;font-weight:700;margin:6px 0}
+.dog{position:absolute;right:6px;bottom:-34px;width:min(36%,320px)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin-top:36px;position:relative}
+.facts b{font-size:24px}
+section{margin:56px 0 0}
+h2{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin-bottom:20px}
+p,span,td:last-child{color:#cfc7d6}header p{color:#fff6e8}
+.size{margin-bottom:18px}.size i{display:block;height:44px;border-radius:12px;background:#8a5cf6;margin-bottom:6px}
+.size.less i{background:#f58b3a}
+.days{display:flex;gap:8px;list-style:none;height:240px}
+.days li{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;min-width:0}
+.days i{display:block;flex:none;height:calc((100% - 60px)*var(--h)/100);background:#f58b3a;border-radius:8px 8px 0 0}
+.days b{font-size:13px;font-weight:500;visibility:hidden;white-space:nowrap}.days li:hover b{visibility:visible}
+.days span{font-size:13px;border-top:2px solid #39333f;padding-top:6px;white-space:nowrap}
+table{width:100%;border-collapse:collapse}td{padding:12px 0;border-bottom:1px solid #39333f;overflow-wrap:anywhere}
+td:last-child{text-align:right;white-space:nowrap;padding-left:20px}code{font:16px Consolas,monospace}
+footer{margin:64px 0 24px;color:#a79fb0;font-size:15px;max-width:64ch}
+@media(max-width:640px){header{padding:36px 24px 190px}.dog{width:200px}.days span{font-size:0}.days{gap:4px}}
+</style>
+<main>
+<header><p>Tokens your agent didn’t have to read</p><h1>$total</h1><p>in $where</p>
+<div class="facts">$facts</div>
+<svg class="dog" viewBox="-205 -135 320 290" aria-hidden="true">
+<path d="M-44 -8Q-52 50 -64 140H100Q76 20 44 -30Z" fill="#f58b3a"/><g class="part"><path d="M-46 4Q8 26 74 -2L80 22Q12 54 -49 28Z" fill="#ff4b3e"/><path d="M-49 28Q12 54 80 22L78.500 15Q12 46 -48.500 21Z" fill="#c92f25"/>
+<circle cx="-12" cy="42" r="6.5" fill="none" stroke="#fff" stroke-width="4"/><g transform="translate(-12 60) rotate(-8)" fill="#fff"><rect x="-14" y="-6" width="28" height="12"/><circle cx="-15" cy="-6" r="7"/><circle cx="-15" cy="6" r="7"/><circle cx="15" cy="-6" r="7"/><circle cx="15" cy="6" r="7"/></g></g><g class="head part">
+<g class="jaw"><path d="M-30 -34L-150 -38Q-168 -36 -160 -22Q-150 -8 -120 -8L-20 4Z" fill="#f2b06d"/></g>
+<path d="M42 8V-62Q42 -122 -18 -122Q-52 -122 -70 -98Q-84 -82 -160 -74Q-190 -70 -188 -50Q-186 -32 -160 -31L-74 -28Q-46 -24 -42 8Z" fill="#f58b3a"/>
+<path d="M-70 -98Q-52 -122 -18 -122Q0 -122 12 -116Q-24 -114 -44 -98Q-70 -78 -120 -72L-150 -73Q-84 -82 -70 -98Z" fill="#ffa861"/>
+<path d="M-187 -53Q-184 -32 -160 -31L-74 -28Q-98 -52 -150 -52Q-176 -52 -187 -53Z" fill="#ffc98f"/>
+<path d="M-184 -40Q-160 -26 -120 -31T-66 -40" fill="none" stroke="#a5421b" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M-199 -68Q-198 -83 -180 -82Q-163 -80 -164 -68Q-166 -54 -181 -53Q-197 -54 -199 -68Z" fill="#4a1c10"/><path d="M-192 -73Q-187 -78 -179 -76" fill="none" stroke="#c98a6d" stroke-width="4.5" stroke-linecap="round"/>
+<ellipse cx="-43" cy="-83" rx="14" ry="16" fill="#fff"/><circle cx="-47" cy="-81" r="10" fill="#131016"/><circle cx="-50.5" cy="-86" r="3.6" fill="#fff"/><circle cx="-44" cy="-76" r="1.7" fill="#fff"/>
+<path d="M-60 -106Q-46 -114 -31 -107" fill="none" stroke="#a5421b" stroke-width="6" stroke-linecap="round"/>
+<path d="M4 -112C52 -124 84 -66 74 -14C68 20 28 24 14 -8C4 -34 -22 -84 4 -112Z" fill="#a5421b"/><path d="M14 -104C46 -106 68 -58 62 -16" fill="none" stroke="#c05a2c" stroke-width="7" stroke-linecap="round"/></g>
+</svg></header>
+$body
+<footer>An estimate, at 4 characters per token. Shorter replies are not counted. Made $made.</footer>
+</main>
+</html>
