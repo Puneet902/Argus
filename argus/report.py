@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from argus.agenthook import AGENTS, CHECKED
+from argus.savings import credited
 from argus.state import SharedState
 from contracts.errors import ArgusError
 
@@ -88,7 +89,7 @@ def build(state: SharedState, repo: str | None, days: int) -> Report:
             ids = {str(f.get("rule_id")) for f in event.payload.get("findings", [])}
             out.rules.update(ids)
     for event in state.events("tokens.saved", repo=repo, since=since):
-        out.tokens += int(event.payload["tokens"])
+        out.tokens += credited(event)[1]
     return out
 
 

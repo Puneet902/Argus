@@ -11,8 +11,29 @@ from string import Template
 
 from argus.loops import CAUGHT, STOPPED
 from argus.state import SharedState
+from contracts.events import ArgusEvent
 
 _DAYS = 14
+# Claude Code shows at most 30,000 characters of a command's output, whoever shortens it.
+_MOST_READ = 7_500
+
+
+def credited(event: ArgusEvent) -> tuple[int, int]:
+    """How much the agent would have read without Argus, and how much of that Argus saved.
+
+    Entries are never changed, so an old one that claimed too much is corrected here.
+    """
+    tokens = int(event.payload["tokens"])
+    if event.payload["kind"] == "diff":
+        return 0, tokens
+    before = int(event.payload.get("before") or 0)
+    if not before:
+        return 0, min(tokens, _MOST_READ)
+    # The estimate leaves out spaces at the ends, so a full one can be a little under the limit.
+    if event.agent_id == "claude-code" and before > _MOST_READ - 50:
+        return 0, 0  # Claude Code would have cut this one down by itself.
+    read = min(before, _MOST_READ)
+    return read, max(0, read - (before - tokens))
 
 
 @dataclass
@@ -39,8 +60,7 @@ def build(state: SharedState, repo: str | None, price: float | None = None) -> S
     days: Counter[date] = Counter()
     projects: Counter[str] = Counter()
     for event in state.events("tokens.saved", repo=repo):
-        tokens = int(event.payload["tokens"])
-        before = int(event.payload.get("before") or 0)
+        before, tokens = credited(event)
         days[event.timestamp.astimezone().date()] += tokens
         projects[event.repo] += tokens
         if before:

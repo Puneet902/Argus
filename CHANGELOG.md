@@ -32,6 +32,7 @@ All notable changes to **Argus** will be documented in this file.
 - `argus saved --page` shows what you saved, day by day and by project. Claude Code also shows it after each answer.
 - `argus secure` checks if an app is safe to put online: code, known holes in packages (from osv.dev), keys left in old commits, and setup. It explains each problem in plain words, remembers what was fixed, and makes a report. Connected agents run it before launch.
 - The installers let your terminal find the `argus` command.
+- Savings no longer count output that the agent would have cut down by itself. Older entries are corrected too.
 - `argus score` shows how often each agent tells the truth, and `--html` saves a report.
 ### Fixed
 - `argus run` treated passing tests with "fail" or "error" in their name as problems, and kept thousands of tokens.

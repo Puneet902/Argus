@@ -176,3 +176,30 @@ def test_the_person_sees_what_a_session_saved(repo: Path) -> None:
     assert add(block, state, "acme/shop", "mine") == block
     assert add({}, state, "acme/shop", "new") == {}
     state.close()
+
+
+@pytest.mark.parametrize(
+    ("agent", "before", "tokens", "counted"),
+    [
+        ("claude-code", 7_500, 6_483, (0, 0)),  # It would have been cut without Argus too.
+        ("claude-code", 7_499, 6_483, (0, 0)),
+        ("claude-code", 4_247, 2_598, (4_247, 2_598)),
+        ("command-line", 464, 5, (464, 5)),
+        ("command-line", 100_000, 99_000, (7_500, 6_500)),  # Nobody reads 100,000 anyway.
+        ("command-line", 100_000, 50_000, (7_500, 0)),
+        ("command-line", None, 50_000, (0, 7_500)),
+    ],
+)
+def test_only_what_argus_really_saved_is_counted(
+    agent: str, before: int | None, tokens: int, counted: tuple[int, int]
+) -> None:
+    from argus.report import build as report
+    from argus.savings import build, credited
+
+    payload = {"kind": "output", "tokens": tokens, "before": before}
+    event = make_event(agent_id=agent, repo="a/b", event_type="tokens.saved", payload=payload)
+    assert credited(event) == counted
+    state = SharedState()
+    state.publish("argus.tokens", event)
+    assert build(state, "a/b").total == report(state, "a/b", 7).tokens == counted[1]
+    state.close()

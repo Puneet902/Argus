@@ -17,6 +17,7 @@ from typing import Any
 
 from argus.gitrepo import GitError, find_root, repo_name
 from argus.proof import fingerprint
+from argus.savings import credited
 from argus.state import SharedState
 from argus.thrift import MATCHERS, SHORT_REPLIES
 from argus.truth import Checked, Verdict, check_claims, gather, head
@@ -194,7 +195,7 @@ def _and_savings(
         return answer
     since = datetime.now(UTC) - timedelta(days=7)
     events = state.events("tokens.saved", repo=repo, since=since)
-    saved = sum(int(e.payload["tokens"]) for e in events if e.payload.get("session") == session)
+    saved = sum(credited(e)[1] for e in events if e.payload.get("session") == session)
     if not saved:
         return answer
     line = f"Argus saved you about {saved:,} tokens in this session."

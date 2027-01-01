@@ -12,6 +12,12 @@ import pytest
 GitRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
+@pytest.fixture(autouse=True)
+def own_history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test may write to the real history of the person who runs it."""
+    monkeypatch.setenv("ARGUS_HOME", str(tmp_path / "home"))
+
+
 @pytest.fixture
 def git() -> GitRunner:
     def run(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
