@@ -30,6 +30,8 @@ All notable changes to **Argus** will be documented in this file.
 - Everyday token saving: in Claude Code and Antigravity, long logs, search results and lock files in a diff are shortened by themselves, and replies are shorter in normal chats too. Files an agent reads stay whole. `ARGUS_OUTPUT=full` turns it off.
 - A loop detector for Claude Code and Antigravity: an agent that keeps running the same failing command is told to stop and think, and a repeat run with no file changed is stopped once.
 - `argus saved --page` shows what you saved, day by day and by project. Claude Code also shows it after each answer.
+- `argus secure` checks if an app is safe to put online: code, known holes in packages (from osv.dev), keys left in old commits, and setup. It explains each problem in plain words, remembers what was fixed, and makes a report. Connected agents run it before launch.
+- The installers let your terminal find the `argus` command.
 - `argus score` shows how often each agent tells the truth, and `--html` saves a report.
 ### Fixed
 - `argus run` treated passing tests with "fail" or "error" in their name as problems, and kept thousands of tokens.

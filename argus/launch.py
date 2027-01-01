@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import Path
@@ -134,6 +135,11 @@ def _ignore_list(root: Path) -> list[str]:
 
 def _is_ignored(name: str, patterns: list[str]) -> bool:
     return any(fnmatch(name, p) or (p.endswith("/") and name.startswith(p)) for p in patterns)
+
+
+def is_listed_as_ignored(root: Path) -> Callable[[str], bool]:
+    patterns = _ignore_list(root)
+    return lambda name: _is_ignored(name, patterns)
 
 
 def audit(root: Path) -> Audit:

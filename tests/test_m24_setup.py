@@ -100,3 +100,4 @@ def test_the_website_has_an_installer_for_every_agent(agent: str) -> None:
         assert "\r" not in text
         assert f"setup {agent}" in text
         assert "git+https://github.com/Puneet902/Argus" in text
+        assert "tool update-shell" in text  # Without it, a new terminal can't find `argus`.

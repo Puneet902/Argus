@@ -120,6 +120,8 @@ def test_claude_code_gets_the_same_shape_back(home: Path) -> None:
     assert "test_a200 PASSED" in log and secret not in log
     assert handle(claude(home, "cat a.py", LOG), "claude-code") == {}
     assert handle(claude(home, "pytest", None), "claude-code") == {}
+    # Claude Code shortens this much by itself. Counting it would be a false saving.
+    assert handle(claude(home, "pytest", LOG * 3), "claude-code") == {}
 
 
 def test_antigravity_keeps_how_the_command_ended(home: Path) -> None:

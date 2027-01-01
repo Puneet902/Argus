@@ -30,6 +30,7 @@ before; only say less."""
 
 MATCHERS = {"claude-code": "Bash|PowerShell", "antigravity": "run_command"}
 _SMALL = 3_000
+_CLAUDE_CUTS = 30_000
 _PER_FILE, _MAX_FOUND, _MAX_WIDTH = 8, 120, 300
 
 _QUIET = {
@@ -304,7 +305,8 @@ def handle(raw: str, agent: str) -> dict[str, Any]:
     if not isinstance(reply, dict) or reply.get("isImage"):
         return {}
     output = reply.get("stdout")
-    if not isinstance(output, str):
+    # Claude Code itself cuts anything longer down to a preview, so that saving is not ours.
+    if not isinstance(output, str) or len(output) >= _CLAUDE_CUTS:
         return {}
     short = shorten(command, output, powershell=data.get("tool_name") == "PowerShell")
     if short is None:

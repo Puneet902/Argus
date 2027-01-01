@@ -148,6 +148,29 @@ def cmd_audit(args: argparse.Namespace) -> int:
     return OK if found.ready else BLOCKED
 
 
+def cmd_secure(args: argparse.Namespace) -> int:
+    from argus import secure
+
+    with contextlib.redirect_stderr(io.StringIO()):  # See `_service`.
+        from argus.service import uses_private_registry
+    from argus.state import SharedState, default_db_path
+
+    root = _root()
+    online = not args.offline and secure.lookups_allowed(lambda: uses_private_registry(root))
+    found = secure.check(root, gitrepo.repo_name(root), online=online)
+    state = SharedState()
+    secure.remember(state, found)
+    state.close()
+    print("".join(c for c in secure.to_text(found) if c.isprintable() or c == "\n"))
+    path = Path(args.out) if args.out else default_db_path().parent / "secure.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(secure.to_html(found), encoding="utf-8")
+    print(f"Report for the user: {path}")
+    if args.page and not args.out:
+        webbrowser.open(path.resolve().as_uri())
+    return BLOCKED if found.serious else OK
+
+
 def _saves(agent: str) -> str:
     from argus.thrift import MATCHERS
 
@@ -554,6 +577,12 @@ def build_parser() -> argparse.ArgumentParser:
     quiet = sub.add_parser("run", help="run a command and shorten its output for your agent")
     quiet.add_argument("command", nargs=argparse.REMAINDER, metavar="-- command")
     quiet.set_defaults(run=cmd_run)
+    safe = sub.add_parser("secure", help="check if an app is safe to put online, with a report")
+    safe.add_argument("--page", action="store_true", help="open the report in your browser")
+    safe.add_argument("--offline", action="store_true", help="don't look up packages at osv.dev")
+    safe.add_argument("--out", metavar="FILE", help="save the report here and don't open it")
+    safe.set_defaults(run=cmd_secure)
+
     saved = sub.add_parser("saved", help="show how many tokens Argus saved here")
     saved.add_argument("--page", action="store_true", help="open it as a page in your browser")
     saved.add_argument("--all", action="store_true", help="count every project on this computer")

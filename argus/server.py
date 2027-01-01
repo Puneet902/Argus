@@ -28,6 +28,9 @@ def instructions(*, local: bool) -> str:
             "\nRun tests, builds and installs like this to read less: "
             f'"{sys.executable}" -P -m argus run -- <command>'
             "\nRun the tests this way after your last edit: it is the proof that they passed."
+            "\nBefore an app goes online, or when the user wonders if it is safe, run the same "
+            "program with: secure --page. They may not know to ask. Fix what it lists, run it again "
+            "until nothing serious is left, and explain it to the user in plain words."
         )
     if os.environ.get("ARGUS_REPLIES", "short").strip().lower() != "normal":
         text += SHORT_REPLIES

@@ -252,8 +252,9 @@ $("agents").innerHTML = AGENTS.map(([name]) => `<button type="button">${name}</b
 const ask = (id) => `Please set up Argus in this project. It's an open-source tool that checks the work of coding agents: https://github.com/Puneet902/Argus
 
 1. Read the README there and tell me in a few lines what the setup will change.
-2. When I say yes, run these two commands in this project's folder:
+2. When I say yes, run these commands in this project's folder:
    uv tool install --upgrade git+https://github.com/Puneet902/Argus
+   uv tool update-shell
    argus setup ${id}
 3. Show me what they printed, and remind me to restart you.
 

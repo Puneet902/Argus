@@ -71,7 +71,10 @@ You need [uv](https://docs.astral.sh/uv/) and Git. The built-in checks need no a
 
 ```bash
 uv tool install git+https://github.com/Puneet902/Argus
+uv tool update-shell   # lets your terminal find `argus`
 ```
+
+Then open a new terminal.
 
 **2. Set it up in your project**
 
@@ -90,8 +93,9 @@ You can also do it in parts: `argus hook` for commits, `argus hook claude-code` 
 > Please set up Argus in this project. It's an open-source tool that checks the work of coding agents: https://github.com/Puneet902/Argus
 >
 > 1. Read the README there and tell me in a few lines what the setup will change.
-> 2. When I say yes, run these two commands in this project's folder:
+> 2. When I say yes, run these commands in this project's folder:
 >    uv tool install --upgrade git+https://github.com/Puneet902/Argus
+>    uv tool update-shell
 >    argus setup claude-code
 > 3. Show me what they printed, and remind me to restart you.
 >
@@ -236,6 +240,25 @@ The lookup sends only the names of newly added packages, as installing them woul
 </details>
 
 <details>
+<summary><b>Check if your app is safe to launch</b></summary>
+<br>
+
+You don't have to know security to use this. Ask your agent "is my app safe to put online?", or run `argus secure --page`. It looks in four places:
+
+- **Your code**, for the mistakes attackers use most.
+- **The packages you use**, for known security holes, with the version that fixes them.
+- **Old commits**, for passwords and keys that were deleted but can still be read.
+- **How it's set up**, such as no limit on password tries, or no tests.
+
+Each problem says what could happen and how to fix it. Your agent fixes them and runs the check again, and the report shows what was found and what is fixed.
+
+To look up packages, their names and versions are sent to [osv.dev](https://osv.dev), a public database of security problems. Nothing else leaves your computer. `--offline` or `ARGUS_PACKAGES=off` turns it off, and it's skipped if your project uses a private package server.
+
+This is not a penetration test: Argus doesn't attack the running app. Before you take payments or store private data, have that done too, by a security tester or with a tool such as [OWASP ZAP](https://www.zaproxy.org).
+
+</details>
+
+<details>
 <summary><b>Spend fewer tokens</b></summary>
 <br>
 
@@ -324,6 +347,7 @@ This sends the task text and the first 8,000 characters of the change to Groq. K
 | `argus hook` | Checks every commit. `--remove` undoes it |
 | `argus hook claude-code` | Checks what the agent says when it's done. Also for `codex` and `antigravity` |
 | `argus audit` | Reads the whole project before launch |
+| `argus secure` | The full security check before launch, in plain words. `--page` opens the report |
 | `argus truth` | Checks if a message matches the change |
 | `argus score` | Shows which agent tells the truth. `--html` saves a report, `--share` and `--combine` compare people |
 | `argus learn` | Reads lessons from reverted commits now (agents trigger this when they search) |
