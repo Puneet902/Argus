@@ -147,6 +147,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
     return OK if found.ready else BLOCKED
 
 
+def _saves(agent: str) -> str:
+    from argus.thrift import MATCHERS
+
+    if agent not in MATCHERS:
+        return ""
+    return "Long command output is shortened, all day. See what it saves with: argus saved\n"
+
+
 def cmd_hook(args: argparse.Namespace) -> int:
     if args.agent:
         from argus import agenthook
@@ -157,7 +165,7 @@ def cmd_hook(args: argparse.Namespace) -> int:
             return OK
         print(
             f"When {args.agent} says it's done, Argus now checks if that's true.\n"
-            f"Settings: {path}\nThis file is for your computer only, so keep it out of Git.\n"
+            f"{_saves(args.agent)}Settings: {path}\nThis file is for your computer only, so keep it out of Git.\n"
             "Start a new session for it to take effect."
         )
         if args.agent == "antigravity":
@@ -426,6 +434,7 @@ def cmd_setup(args: argparse.Namespace) -> int:
     if args.agent in agenthook.AGENTS:
         path, _ = agenthook.switch(root, args.agent, on=True)
         print(f"What {args.agent} says is checked when it's done. Settings: {path}")
+        print(_saves(args.agent), end="")
     if args.agent != "codex":
         print("These settings are for your computer only, so keep them out of Git.")
     else:

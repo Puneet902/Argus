@@ -54,7 +54,7 @@ class Quiet:
     tokens_after: int
 
 
-def _lines(output: str) -> list[str]:
+def plain_lines(output: str) -> list[str]:
     plain = _ANSI.sub("", output.replace("\r\n", "\n"))
     # A progress bar redraws one line over and over: only its last state matters.
     return [ln.rstrip("\r").rsplit("\r", 1)[-1].rstrip() for ln in plain.split("\n")]
@@ -84,7 +84,7 @@ def _is_trouble(line: str) -> bool:
 
 def condense(output: str) -> str:
     """Shorten command output. Short output comes back unchanged, apart from colours."""
-    lines = _lines(output)
+    lines = plain_lines(output)
     while lines and not lines[-1]:
         lines.pop()
     if len(lines) <= _SMALL_LINES and len("\n".join(lines)) <= _SMALL_CHARS:
@@ -129,6 +129,12 @@ def _log_file() -> Path:
     return folder / f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}-{uuid4().hex[:4]}.log"
 
 
+def save_log(output: str) -> Path:
+    log = _log_file()
+    log.write_text(redact_secrets(output), encoding="utf-8", newline="\n")
+    return log
+
+
 def run_quietly(command: list[str]) -> Quiet:
     program = shutil.which(command[0])
     if program is None:
@@ -152,7 +158,5 @@ def run_quietly(command: list[str]) -> Quiet:
     short = condense(full)
     before = estimate_tokens(raw)
     if estimate_tokens(short) < before * 0.9:
-        log = _log_file()
-        log.write_text(full, encoding="utf-8", newline="\n")
-        short += f"\n[Shortened by Argus. Full output: {log}]"
+        short += f"\n[Shortened by Argus. Full output: {save_log(full)}]"
     return Quiet(code, short, before, estimate_tokens(short))

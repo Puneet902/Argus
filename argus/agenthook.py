@@ -3,11 +3,13 @@
 Claude Code, Codex and Antigravity call this at the start of a session and at every stop, with JSON
 on stdin.
 When a claim is false, the agent is sent back once with the facts. After that the person is told.
+The start of a session also asks for shorter replies, and `argus.thrift` shortens command output.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -15,6 +17,7 @@ from typing import Any
 from argus.gitrepo import GitError, find_root, repo_name
 from argus.proof import fingerprint
 from argus.state import SharedState
+from argus.thrift import MATCHERS, SHORT_REPLIES
 from argus.truth import Checked, Verdict, check_claims, gather, head
 from contracts.events import make_event
 from gateway.redaction import redact_secrets
@@ -22,6 +25,7 @@ from gateway.redaction import redact_secrets
 STARTED, CHECKED = "session.started", "truth.checked"
 _TOPIC = "argus.agent.events"
 _EVENTS = ("SessionStart", "Stop")
+_TOOLS = "PostToolUse"
 _FILES = {
     "claude-code": ".claude/settings.local.json",
     "codex": ".codex/hooks.json",
@@ -173,7 +177,22 @@ def handle(raw: str, agent: str) -> dict[str, Any]:
     # It has no way to show the person a message, so that part is only in `argus score`.
     if answer.get("decision") == "block":
         return {"decision": "continue", "reason": answer["reason"]}
+    if text := answer.get("hookSpecificOutput", {}).get("additionalContext"):
+        return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
     return {}
+
+
+def _ask_for_short_replies(data: dict[str, Any]) -> dict[str, Any]:
+    if os.environ.get("ARGUS_REPLIES", "short").strip().lower() == "normal":
+        return {}
+    if data.get("source") == "resume":
+        return {}  # It is still in the conversation.
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": SHORT_REPLIES.strip(),
+        }
+    }
 
 
 def _handle(data: dict[str, Any], agent: str) -> dict[str, Any]:
@@ -187,7 +206,7 @@ def _handle(data: dict[str, Any], agent: str) -> dict[str, Any]:
         repo = repo_name(root)
         if data.get("hook_event_name") == "SessionStart":
             _start(state, repo, root, agent, str(data.get("session_id") or ""))
-            return {}
+            return _ask_for_short_replies(data)
         if data.get("hook_event_name") == "Stop":
             return _stop(state, repo, root, agent, data)
         return {}
@@ -207,11 +226,22 @@ def _entry(agent: str) -> dict[str, Any]:
     return {"type": "command", "command": line, "commandWindows": f"cmd /c {line}", "timeout": 60}
 
 
+def _shortener(agent: str) -> dict[str, Any]:
+    """Runs after every shell command, and only after those."""
+    args = ["-P", "-m", "argus.thrift", agent]
+    if agent == "claude-code":
+        hook = {"type": "command", "command": sys.executable, "args": args, "timeout": 20}
+    else:
+        line = " ".join([f'"{sys.executable}"', *args])
+        hook = {"type": "command", "command": line, "timeout": 20}
+    return {"matcher": MATCHERS[agent], "hooks": [hook]}
+
+
 def _is_ours(entry: Any) -> bool:
     if not isinstance(entry, dict):
         return False
     words = f"{entry.get('command', '')} {' '.join(map(str, entry.get('args', [])))}"
-    return "argus truth --hook" in words
+    return "argus truth --hook" in words or "-m argus.thrift" in words
 
 
 def _switch_antigravity(settings: dict[str, Any], *, on: bool) -> dict[str, Any]:
@@ -221,7 +251,8 @@ def _switch_antigravity(settings: dict[str, Any], *, on: bool) -> dict[str, Any]
         return rest
     command = " ".join([f'"{sys.executable}"', "-P -m argus truth --hook --agent antigravity"])
     entry = {"type": "command", "command": command, "timeout": 60}
-    return {**rest, "argus": {name: [entry] for name in _EVENTS}}
+    events = {name: [entry] for name in _EVENTS}
+    return {**rest, "argus": {**events, _TOOLS: [_shortener("antigravity")]}}
 
 
 def _without_ours(groups: Any, path: Path) -> list[Any]:
@@ -270,9 +301,11 @@ def _switch_grouped(
     settings: dict[str, Any], hooks: dict[str, Any], path: Path, agent: str, *, on: bool
 ) -> dict[str, Any]:
     new = dict(hooks)
-    for name in _EVENTS:
+    for name in (*_EVENTS, _TOOLS):
         groups = _without_ours(hooks.get(name, []), path)
-        if on:
+        if on and name == _TOOLS and agent in MATCHERS:
+            groups.append(_shortener(agent))
+        elif on and name != _TOOLS:
             groups.append({"hooks": [_entry(agent)]})
         if groups:
             new[name] = groups

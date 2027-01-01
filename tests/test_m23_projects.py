@@ -56,7 +56,7 @@ class Chat:
 
 def test_antigravity_is_sent_back_once(project: Path, tmp_path: Path) -> None:
     chat = Chat(project, tmp_path)
-    assert chat.send("SessionStart") == {}
+    assert set(chat.send("SessionStart")) == {"injectSteps"}
     first = chat.send("Stop", "I updated pay.py.", fullyIdle=True, continuationActive=False)
     assert first["decision"] == "continue"
     assert "pay.py did not change" in first["reason"]
@@ -90,7 +90,7 @@ def test_antigravity_settings_keep_other_hooks(project: Path) -> None:
     assert agenthook.switch(project, "antigravity", on=True)[1]
     now = json.loads(path.read_text(encoding="utf-8"))
     assert now["lint"] == mine["lint"]
-    assert set(now["argus"]) == {"SessionStart", "Stop"}
+    assert set(now["argus"]) == {"SessionStart", "Stop", "PostToolUse"}
     assert agenthook.switch(project, "antigravity", on=False)[1]
     assert json.loads(path.read_text(encoding="utf-8")) == mine
 

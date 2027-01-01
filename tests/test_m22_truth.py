@@ -265,7 +265,8 @@ def event(shop: Shop, name: str, said: str = "", **extra: object) -> dict[str, A
 def test_a_false_claim_goes_back_once_and_then_to_the_person(
     shop: Shop, monkeypatch: pytest.MonkeyPatch, capsys: Any
 ) -> None:
-    assert call(monkeypatch, capsys, event(shop, "SessionStart")) == {}
+    started = call(monkeypatch, capsys, event(shop, "SessionStart"))
+    assert set(started) == {"hookSpecificOutput"}  # Only the wish for shorter replies.
     lie = event(shop, "Stop", "I updated `src/pay.py`.")
     first = call(monkeypatch, capsys, lie)
     assert first["decision"] == "block"

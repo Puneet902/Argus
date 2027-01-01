@@ -239,13 +239,14 @@ The lookup sends only the names of newly added packages, as installing them woul
 <summary><b>Spend fewer tokens</b></summary>
 <br>
 
-This works as soon as an agent is connected:
+This works all day, in normal chats too, as soon as an agent is connected:
 
-- **Command output.** Agents are told to run tests, builds and installs through `argus run -- <command>`. It keeps the start, the end and the lines around each error, saves the full output to a file, and returns the same exit code. A run of 402 tests with 2 failures went from about 8,500 tokens to 345, with both failures intact.
-- **Replies.** Agents are asked to give the result first and skip the small talk, but never to shorten code, commands, errors or warnings. With `gpt-oss-120b`, six coding questions got answers 74% shorter, and each still contained the expected fix. That's a small test, and other models will differ. Set `ARGUS_REPLIES=normal` to turn it off.
+- **Every command.** In Claude Code and Antigravity, Argus shortens long logs, search results and lock files in a diff before the agent reads them. Nobody has to type anything. Files the agent asks to read always stay whole, and so does any command Argus isn't sure about. The full output is saved, and the agent is told where. `ARGUS_OUTPUT=full` turns it off.
+- **Tests, builds and installs.** Agents are told to run tests, builds and installs through `argus run -- <command>`. It keeps the start, the end and the lines around each error, saves the full output to a file, and returns the same exit code. A run of 402 tests with 2 failures went from about 8,500 tokens to 361, with both failures intact.
+- **Replies.** Agents are asked to give the result first and skip the small talk, but never to shorten code, commands, errors or warnings. In Antigravity, four everyday questions got answers 72% shorter. With `gpt-oss-120b`, six coding questions got answers 74% shorter, and each still contained the expected fix. Those are small tests, and other models will differ. Set `ARGUS_REPLIES=normal` to turn it off.
 - **Checks.** `verify_change` reads your changes from disk, so the agent doesn't type the whole diff out again.
 
-`argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,800 tokens per session.
+Already using Argus? Run `argus setup <agent>` again to switch this on. `argus saved` shows an estimate for your project. Argus's own instructions and tools cost an agent about 1,800 tokens per session.
 
 </details>
 

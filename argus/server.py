@@ -13,16 +13,11 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from argus.service import ArgusService
 from argus.state import SharedState
 from argus.stream import start_stream
+from argus.thrift import SHORT_REPLIES
 from contracts.errors import AuthError, ContractValidationError
 from contracts.events import make_event
 from gateway.auth import TokenRecord, TokenStore, hash_token
 from gateway.server import INSTRUCTIONS, ArgusGateway, build_mcp_server
-
-SHORT_REPLIES = """
-Save the user's tokens. In chat, give the result first and stop when it is said: no greeting, no
-repeating the request, no list of what you are about to do, no summary of a diff the user can see.
-Never shorten code, commands, error messages, numbers, warnings about risk or data loss, or anything
-the user asked you to explain. Think as carefully as before; only say less."""
 
 
 def instructions(*, local: bool) -> str:

@@ -27,6 +27,7 @@ All notable changes to **Argus** will be documented in this file.
 - `argus score --share` and `--combine` compare agents across people, with numbers only.
 - A benchmark with questions written by another AI, in `benchmarks/`.
 - Checks for login cookies that scripts can read, guessable codes, secrets as a fallback, and request values that travel through a variable.
+- Everyday token saving: in Claude Code and Antigravity, long logs, search results and lock files in a diff are shortened by themselves, and replies are shorter in normal chats too. Files an agent reads stay whole. `ARGUS_OUTPUT=full` turns it off.
 - `argus score` shows how often each agent tells the truth, and `--html` saves a report.
 ### Fixed
 - `argus run` treated passing tests with "fail" or "error" in their name as problems, and kept thousands of tokens.
